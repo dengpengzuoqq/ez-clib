@@ -64,7 +64,7 @@ void echo_client_handler(ez_event_loop_t* eventLoop, int c, void* data, int mask
         client->mask = AE_READABLE;
     } else if (mask == AE_READABLE) {
         if (bytebuf_writeable_size(client->buf) < 512) {
-            client->buf = bytebuf_resize(client->buf, 512);
+            bytebuf_resize(client->buf, 512);
             log_debug("client %d bytebuf resize -> %p:%d",
                 client->fd,
                 (void*)client->buf,

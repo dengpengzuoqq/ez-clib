@@ -35,36 +35,42 @@ void suite_add_test(test_t* test);
 
 void run_default_suite();
 
-#define TEST(B, N)                                                                                                                    \
+#define TEST(B, N)                                                                                                                   \
     static void TCONCAT3(B, N, _test)(test_t * __test_result);                                                                       \
     static struct test_s TCONCAT3(B, N, _test_def) = { .name = CHAR_TEXT3(B, ".", N), .func = &TCONCAT3(B, N, _test), .result = R_CONTINUE };\
     static void TCONCAT3(B, N, _test)(test_t* __test_result)
 
-#define ASSERT_EQ(var1, var2) \
-    ASSERT_PRED_(CmpEQ, var1, var2, R_FAIL_BREAK)
-
-#define ASSERT_GE(var1, var2) \
-    ASSERT_PRED_(CmpGE, var1, var2, R_FAIL_BREAK)
-
-#define ASSERT_PRED_(pred_func, v1, v2, on_failure) \
-    pred_func(v1, v2, on_failure)
-
-#define ASSERT_FILE_LINE_3(a, b, c, d) \
-    __FILE__ ":" STR2( __LINE__) d #a b #c
-
-#define CmpGE(lv, rv, tr) \
-    if (!((lv) > (rv))) { \
-        __test_result->msg = ASSERT_FILE_LINE_3(lv, ">", rv, " failed: ") ; \
-        __test_result->result = tr; \
-    }
-
-#define CmpEQ(lv, rv, tr) \
-    if (!((lv) == (rv))) { \
-        __test_result->msg = ASSERT_FILE_LINE_3(lv, "==", rv, " failed: ") ; \
-        __test_result->result = tr; \
-    }
-
 
 #define SUITE_ADD_TEST(base, name) suite_add_test(&TCONCAT3(base, name, _test_def))
+
+
+#define ASSERT_EQ(var1, var2) \
+    _ASSERT_PRED_(_CmpEQ, var1, var2, R_FAIL_BREAK)
+
+
+#define ASSERT_GE(var1, var2) \
+    _ASSERT_PRED_(_CmpGE, var1, var2, R_FAIL_BREAK)
+
+
+#define _ASSERT_PRED_(pred_func, v1, v2, on_failure) \
+    pred_func(v1, v2, on_failure)
+
+#define _ASSERT_FILE_LINE_3(a, b, c, d) \
+    __FILE__ ":" STR2(__LINE__) d #a b #c
+
+//////////////////////////////////////////////////////////////////////////////////////
+// Pred
+//
+#define _CmpGE(lv, rv, tr) \
+    if (!((lv) > (rv))) { \
+        __test_result->msg = _ASSERT_FILE_LINE_3(lv, ">", rv, " failed: ") ; \
+        __test_result->result = tr; \
+    }
+
+#define _CmpEQ(lv, rv, tr) \
+    if (!((lv) == (rv))) { \
+        __test_result->msg = _ASSERT_FILE_LINE_3(lv, "==", rv, " failed: ") ; \
+        __test_result->result = tr; \
+    }
 
 #endif // EZ_CUTIL_EZ_TEST_H

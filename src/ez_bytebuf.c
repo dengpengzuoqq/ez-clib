@@ -126,7 +126,10 @@ void bytebuf_write_int32_le(bytebuf_t* b, int32_t val)
 
 void bytebuf_read_int32_le(bytebuf_t* b, int32_t* val)
 {
-    *val = (int32_t)(b->data[b->r + 3]) << 24 | (int32_t)(b->data[b->r + 2]) << 16 | (int32_t)(b->data[b->r + 1]) << 8 | (int32_t)(b->data[b->r + 0]);
+    *val = (int32_t)(b->data[b->r + 3]) << 24 |
+           (int32_t)(b->data[b->r + 2]) << 16 |
+           (int32_t)(b->data[b->r + 1]) << 8  |
+           (int32_t)(b->data[b->r + 0]);
     b->r += 4;
 }
 
@@ -145,6 +148,13 @@ void bytebuf_write_int64_le(bytebuf_t* b, int64_t val)
 
 void bytebuf_read_int64_le(bytebuf_t* b, int64_t* val)
 {
-    *val = (int64_t)(b->data[b->r + 7]) << 56 | (int64_t)(b->data[b->r + 6]) << 48 | (int64_t)(b->data[b->r + 5]) << 40 | (int64_t)(b->data[b->r + 4]) << 32 | (int64_t)(b->data[b->r + 3]) << 24 | (int64_t)(b->data[b->r + 2]) << 16 | (int64_t)(b->data[b->r + 1]) << 8 | (int64_t)(b->data[b->r + 0]);
+    *val = (int64_t)(b->data[b->r + 7]) << 56 |
+           (int64_t)(b->data[b->r + 6]) << 48 |
+           (int64_t)(b->data[b->r + 5]) << 40 |
+           (int64_t)(b->data[b->r + 4]) << 32 |
+           (int64_t)(b->data[b->r + 3]) << 24 |
+           (int64_t)(b->data[b->r + 2]) << 16 |
+           (int64_t)(b->data[b->r + 1]) << 8  |
+           (int64_t)(b->data[b->r + 0]);
     b->r += 8;
 }
