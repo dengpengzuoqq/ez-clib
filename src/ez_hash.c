@@ -421,7 +421,7 @@ hash_t* hash_create(hash_compare_func func, key_hash_func key_func, int buckets)
 int hash_put(const hash_t* h, const void* key, const void* val)
 {
     int index = h->k_hash(key) & (h->bucket - 1);
-    hash_item_t* e = &(h->array[index]);
+    hash_item_t* e = (hash_item_t*)&(h->array[index]);
 
     hash_item_t* nv = ez_malloc(sizeof(hash_item_t));
     nv->key = (void*)key;
@@ -435,7 +435,7 @@ int hash_put(const hash_t* h, const void* key, const void* val)
 void* hash_get(const hash_t* h, const void* key)
 {
     int index = h->k_hash(key) & (h->bucket - 1);
-    hash_item_t* e = &(h->array[index]);
+    hash_item_t* e = (hash_item_t*)&(h->array[index]);
     LIST_FOR(&e->listNode, i)
     {
         hash_item_t* te = EZ_CONTAINER_OF(i, hash_item_t, listNode);
@@ -452,7 +452,7 @@ void* hash_del(const hash_t* h, const void* key)
 {
     void* v = NULL;
     int index = h->k_hash(key) & (h->bucket - 1);
-    hash_item_t* e = &(h->array[index]);
+    hash_item_t* e = (hash_item_t*)&(h->array[index]);
     LIST_FOR(&e->listNode, i)
     {
         hash_item_t* te = EZ_CONTAINER_OF(i, hash_item_t, listNode);
