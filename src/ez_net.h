@@ -6,10 +6,13 @@
 
 #include <unistd.h>
 
-#define ANET_OK 0
-#define ANET_ERR -1
-#define ANET_EAGAIN (-EAGAIN)
-#define ANET_EINTR (-EINTR)
+#define ANET_OK      0
+#define ANET_ERR    -1
+#define ANET_CLOSE  -2
+
+#define ANET_EAGAIN         EAGAIN
+#define ANET_EINTR          EINTR
+#define ANET_EWOULDBLOCK    EWOULDBLOCK
 
 const char* socket_family_name(int sf);
 const char* socket_socktype_name(int st);
@@ -57,6 +60,7 @@ int ez_net_set_non_block(int fd);
 int ez_net_set_closexec(int fd);
 int ez_net_set_reuse_addr(int fd);
 int ez_net_set_reuse_port(int fd);
+int ez_net_get_error(int fd);
 
 int ez_net_set_tcp_nodelay(int fd, int val);
 #define ez_net_tcp_enable_nodelay(fd) (ez_net_set_tcp_nodelay(fd, 1))

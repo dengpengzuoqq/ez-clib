@@ -30,8 +30,7 @@ typedef struct server_s {
     ez_rbtree_node_t rb_sentinel;
 } server_t;
 
-static int
-client_compare_proc(ez_rbtree_node_t* new_node, ez_rbtree_node_t* exists_node)
+static int client_compare_proc(ez_rbtree_node_t* new_node, ez_rbtree_node_t* exists_node)
 {
     client_t* n = EZ_CONTAINER_OF(new_node, client_t, rbnode);
     client_t* o = EZ_CONTAINER_OF(exists_node, client_t, rbnode);
@@ -54,14 +53,13 @@ void echo_client_handler(ez_event_loop_t* eventLoop, int c, void* data, int mask
 {
     EZ_NOTUSED(c);
     client_t* client = (client_t*)data;
-    EZ_NOTUSED(mask);
 
     if (mask == AE_WRITABLE) {
         ssize_t nbytes = 0;
-        ez_net_write(
-            client->fd, welcome, sizeof(welcome[0]) * strlen(welcome), &nbytes);
+        ez_net_write(client->fd, welcome, sizeof(welcome[0]) * strlen(welcome), &nbytes);
         ez_delete_file_event(eventLoop, client->fd, AE_WRITABLE);
-        client->mask = AE_READABLE;
+        client->mask = BIT_CLR(client->mask, AE_WRITABLE);
+
     } else if (mask == AE_READABLE) {
         if (bytebuf_writeable_size(client->buf) < 512) {
             bytebuf_resize(client->buf, 512);
@@ -91,7 +89,7 @@ void echo_client_handler(ez_event_loop_t* eventLoop, int c, void* data, int mask
             if (client->buf->r >= client->buf->w) {
                 bytebuf_reset(client->buf);
             }
-        } else {
+        } else if (r == ANET_CLOSE || r == ANET_ERR) {
             // socket出现问题,已经无法读取.
             log_info("client [%d] 已经关闭. erro:[%s]", client->fd, strerror(errno));
             ez_delete_file_event(eventLoop, client->fd, client->mask);
@@ -128,34 +126,24 @@ void accept_handler(ez_event_loop_t* eventLoop, int s, void* data, int mask)
     client->buf = new_bytebuf(512);
     rbtree_insert(&server->rb_clients, &client->rbnode);
 
-    if (ez_create_file_event(server->ez_loop,
-            client->fd,
-            AE_WRITABLE,
-            &echo_client_handler,
-            (void*)client)
-        == AE_ERR) {
+    if (ez_create_file_event(server->ez_loop, client->fd, AE_WRITABLE, &echo_client_handler, (void*)client) == AE_ERR) {
         log_error("server add client [fd:%d](AE_WRITABLE) failed!", c);
         goto FAILED;
     }
-    client->mask = client->mask | AE_WRITABLE;
+    client->mask = BIT_OR(client->mask, AE_WRITABLE);
 
-    if (ez_create_file_event(server->ez_loop,
-            client->fd,
-            AE_READABLE,
-            &echo_client_handler,
-            (void*)client)
-        == AE_ERR) {
+    if (ez_create_file_event(server->ez_loop, client->fd, AE_READABLE, &echo_client_handler, (void*)client) == AE_ERR) {
         log_error("server add client [fd:%d](AE_READABLE) failed!", c);
         goto FAILED;
     }
-    client->mask = client->mask | AE_READABLE;
+    client->mask = BIT_OR(client->mask, AE_READABLE);
     goto SUCCESS;
 
 FAILED:
     log_info("server add new client [fd:%d] failed.", c);
-    if ((client->mask & AE_WRITABLE) == AE_WRITABLE)
+    if (BIT_AND(client->mask, AE_WRITABLE) == AE_WRITABLE)
         ez_delete_file_event(eventLoop, client->fd, AE_WRITABLE);
-    if ((client->mask & AE_READABLE) == AE_READABLE)
+    if (BIT_AND(client->mask, AE_READABLE) == AE_READABLE)
         ez_delete_file_event(eventLoop, client->fd, AE_READABLE);
     client->mask = AE_NONE;
     ez_net_close_socket(client->fd);
@@ -189,8 +177,7 @@ void run_echo_server(server_t* svr)
     log_info(
         "server %d bind %s:%d wait client ...", svr->fd, svr->addr, svr->port);
     ez_create_time_event(svr->ez_loop, 10 * 1000L, &server_clients, svr);
-    ez_create_file_event(
-        svr->ez_loop, svr->fd, AE_READABLE, &accept_handler, svr);
+    ez_create_file_event(svr->ez_loop, svr->fd, AE_READABLE, &accept_handler, svr);
     ez_run_event_loop(svr->ez_loop);
 }
 
@@ -205,7 +192,7 @@ int main(int argc, char** argv)
     EZ_NOTUSED(argv);
 
     cust_signal_init();
-    log_init(LOG_INFO, NULL);
+    log_init(LOG_DEBUG, NULL);
 
     server = ez_malloc(sizeof(server_t));
     server->addr = addr;

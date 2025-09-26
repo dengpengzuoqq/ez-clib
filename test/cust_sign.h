@@ -24,9 +24,9 @@ struct ez_signal {
 extern void signal_quit_handler(struct ez_signal* sig);
 
 static struct ez_signal cust_signals[] = {
-    { SIGHUP, 0, "SIGHUP", SIG_IGN, NULL },
+    { SIGHUP,  0, "SIGHUP",  SIG_IGN, NULL },
     { SIGPIPE, 0, "SIGPIPE", SIG_IGN, NULL },
-    { SIGINT, 0, "SIGINT", SIG_DFL, signal_quit_handler },
+    { SIGINT,  0, "SIGINT",  SIG_DFL, signal_quit_handler },
     { SIGQUIT, 0, "SIGQUIT", SIG_DFL, signal_quit_handler },
     { SIGTERM, 0, "SIGTERM", SIG_DFL, signal_quit_handler },
     { 0, 0, "NULL", NULL, NULL }

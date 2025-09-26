@@ -26,4 +26,9 @@
 #define PTR_TO_INT64(p) ((int64_t)((intptr_t)(p)))
 #define INT64_TO_PTR(u) ((void*)((intptr_t)(u)))
 
+/* bit setting */
+#define BIT_AND(a, b)  ((a) & (b))
+#define BIT_OR(a, b)   ((a) | (b))
+#define BIT_CLR(a, b)  ((a) & ~(b))
+
 #endif /* EZ_MACRO_H */

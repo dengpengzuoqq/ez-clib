@@ -64,14 +64,20 @@ int wait_quit(int c)
             }
             break;
         } else if (strcmp(cmd, "send") == 0) {
+            // 向已经处于close_wait状态的socket发消息，是会出现：Signal: SIGPIPE (Broken pipe)
             r = ez_net_write(c, buf, sizeof(buf), &nwrite);
             log_info("client %d > 发送数据 %li bytes, result: %d .", c, nwrite, r);
             // 1.对端已经关闭,写入[result=>NET_OK  , nwrite => (0->N)].
             // 2.对端已经关闭,写入[result=>ANET_ERR, nwrite =>  0   ].
         } else if (strcmp(cmd, "recv") == 0) {
             r = ez_net_read(c, red, sizeof(red), &nread);
+            // 对端未关闭下，一直读取是[result=>ANET_OK,     nread => XX]
+            // 对端未关闭下，一直读取是[result=>ANET_EAGAIN, nread => 0]
             log_hexdump(LOG_INFO, red, nread, "client %d > 接收数据 %li bytes, result: %d.", c, nread, r);
-            // 对端已经关闭下，一直读取是[result=>NET_OK, nread => 0]
+
+            if (r == ANET_CLOSE) {
+                ez_net_close_socket(c);
+            }
         }
     }
     return 1;

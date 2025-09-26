@@ -60,6 +60,7 @@ int ez_snprintf(char* buf, size_t size, const char* fmt, ...)
 }
 
 /*-----------------------+-----------------------------------------------------------------------------
+ *
     0000 0000->0000 007F | 0xxxxxxx                             // 7  位有效位.
     0000 0080->0000 07FF | 110xxxxx 10xxxxxx                    // 11 位有效位.
     0000 0800->0000 FFFF | 1110xxxx 10xxxxxx 10xxxxxx           // 16 位有效位.
@@ -74,17 +75,17 @@ size_t ez_utf8_encode(uint8_t* dst, const wchar_t* src, size_t n)
         if (src[i] <= 0x7f) {
             dst[c++] = (uint8_t)src[i++];
         } else if (src[i] >= 0x80 && src[i] <= 0x07FF) {
-            dst[c++] = (uint8_t)(0xC0 | ((src[i] >> 6) & 0x1F)); // 高5位 -> 1_1111
-            dst[c++] = (uint8_t)(0x80 | (src[i] & 0x3F)); // 低6位 -> 11_1111
+            dst[c++] = (uint8_t)(0xC0 | ((src[i] >> 6) & 0x1F)); // 高5位
+            dst[c++] = (uint8_t)(0x80 | (src[i] & 0x3F));        // 低6位
         } else if (src[i] >= 0x800 && src[i] <= 0xFFFF) {
-            dst[c++] = (uint8_t)(0xE0 | ((src[i] >> 12) & 0xF)); // 高4位 -> 1111
+            dst[c++] = (uint8_t)(0xE0 | ((src[i] >> 12) & 0xF)); // 高4位
             dst[c++] = (uint8_t)(0x80 | ((src[i] >> 6) & 0x3F)); // 6位
-            dst[c++] = (uint8_t)(0x80 | (src[i] & 0x3F)); // 6位
+            dst[c++] = (uint8_t)(0x80 | (src[i] & 0x3F));        // 6位
         } else if (src[i] >= 0x10000 && src[i] <= 0x10FFFF) {
-            dst[c++] = (uint8_t)(0xF0 | ((src[i] >> 18) & 0x7)); // 高3位 -> 111
-            dst[c++] = (uint8_t)(0x80 | ((src[i] >> 12) & 0x3F)); // 6位
+            dst[c++] = (uint8_t)(0xF0 | ((src[i] >> 18) & 0x7)); // 高3位
+            dst[c++] = (uint8_t)(0x80 | ((src[i] >> 12) & 0x3F));// 6位
             dst[c++] = (uint8_t)(0x80 | ((src[i] >> 6) & 0x3F)); // 6位
-            dst[c++] = (uint8_t)(0x80 | (src[i] & 0x3F)); // 6位
+            dst[c++] = (uint8_t)(0x80 | (src[i] & 0x3F));        // 6位
         } else {
             // skip
         }
