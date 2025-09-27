@@ -9,10 +9,7 @@
 #define ANET_OK      0
 #define ANET_ERR    -1
 #define ANET_CLOSE  -2
-
-#define ANET_EAGAIN         EAGAIN
-#define ANET_EINTR          EINTR
-#define ANET_EWOULDBLOCK    EWOULDBLOCK
+#define ANET_EAGAIN -4
 
 const char* socket_family_name(int sf);
 const char* socket_socktype_name(int st);

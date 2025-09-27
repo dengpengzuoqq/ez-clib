@@ -63,29 +63,18 @@ void echo_client_handler(ez_event_loop_t* eventLoop, int c, void* data, int mask
     } else if (mask == AE_READABLE) {
         if (bytebuf_writeable_size(client->buf) < 512) {
             bytebuf_resize(client->buf, 512);
-            log_debug("client %d bytebuf resize -> %p:%d",
-                client->fd,
-                (void*)client->buf,
-                client->buf->cap);
+            log_debug("client %d bytebuf resize -> %p:%d", client->fd, (void*)client->buf, client->buf->cap);
         }
 
         ssize_t nbytes = 0;
         int r = ez_net_read_bf(client->fd, client->buf, &nbytes);
-        log_debug("server read client [fd:%d] %d bytes, result: %d ",
-            client->fd,
-            nbytes,
-            r);
+        log_debug("server read client [fd:%d] %d bytes, result: %d ", client->fd, nbytes, r);
 
-        if (r == ANET_EAGAIN && nbytes == 0) {
-            // 继续下次读取
-        } else if (r == ANET_OK && nbytes > 0) {
+        if (r == ANET_OK && nbytes > 0) {
             client->last_time = mstime();
             // 有数据可读
             r = ez_net_write_bf(client->fd, client->buf, &nbytes);
-            log_debug("server write client [fd:%d] %d bytes, result: %d ",
-                client->fd,
-                nbytes,
-                r);
+            log_debug("server write client [fd:%d] %d bytes, result: %d ", client->fd, nbytes, r);
             if (client->buf->r >= client->buf->w) {
                 bytebuf_reset(client->buf);
             }
