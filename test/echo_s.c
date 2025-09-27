@@ -160,8 +160,7 @@ static void
 print_client_info(ez_rbtree_node_t* node)
 {
     client_t* c = EZ_CONTAINER_OF(node, client_t, rbnode);
-    log_info(
-        "client [%d] create:%d last:%d", c->fd, c->create_time, c->last_time);
+    log_info("client [%d] create:%d last:%d", c->fd, c->create_time, c->last_time);
 }
 
 int server_clients(ez_event_loop_t* eventLoop, int64_t timeId, void* data)
@@ -174,8 +173,7 @@ int server_clients(ez_event_loop_t* eventLoop, int64_t timeId, void* data)
 
 void run_echo_server(server_t* svr)
 {
-    log_info(
-        "server %d bind %s:%d wait client ...", svr->fd, svr->addr, svr->port);
+    log_info("server %d bind %s:%d wait client ...", svr->fd, svr->addr, svr->port);
     ez_create_time_event(svr->ez_loop, 10 * 1000L, &server_clients, svr);
     ez_create_file_event(svr->ez_loop, svr->fd, AE_READABLE, &accept_handler, svr);
     ez_run_event_loop(svr->ez_loop);

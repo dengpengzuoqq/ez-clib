@@ -592,13 +592,13 @@ int ez_net_read(int fd, char* buf, size_t bufsize, ssize_t* nbytes)
     int ezerrno;
     ssize_t ret = read(fd, buf, bufsize);
 
-    if (ret > 0) {
-        *nbytes = ret;
-        return ANET_OK;
-    } else if (ret == 0) {
+    if (ret == 0) {
         // socket 处于 close_wait 状态.
         *nbytes = 0;
         return ANET_CLOSE;
+    } else if (ret > 0) {
+        *nbytes = ret;
+        return ANET_OK;
     } else {
         *nbytes = 0;
         ezerrno = errno;
@@ -618,21 +618,16 @@ int ez_net_write(int fd, char* buf, size_t bufsize, ssize_t* nbytes)
     if (r == 0) {
         *nbytes = 0;
         ezerrno = errno;
-        if (ezerrno == EAGAIN || ezerrno == EINTR)
+        if (ezerrno == EAGAIN || ezerrno == EWOULDBLOCK)
             return ANET_EAGAIN; // 才能继续写
         else
-            return ANET_OK;
+            return ANET_ERR;
     } else if (r > 0) {
         *nbytes = r;
         return ANET_OK;
     } else {
         *nbytes = 0;
-        ezerrno = errno;
-        // linux define EWOULDBLOCK EAGAIN.
-        if (ezerrno == EAGAIN || ezerrno == EINTR /*|| ezerrno == EWOULDBLOCK*/)
-            return ANET_EAGAIN; /* 非阻塞模式 */
-        else
-            return ANET_ERR;
+        return ANET_ERR;
     }
 }
 
@@ -720,12 +715,15 @@ int ez_net_write_bf(int fd, bytebuf_t* buf, ssize_t* nbytes)
     return r;
 }
 
-int ez_net_get_error(int fd)
+int ez_net_socket_error(int fd, char* err, size_t errsize)
 {
     int sockerr = 0;
     socklen_t errlen = sizeof(sockerr);
 
     if (getsockopt(fd, SOL_SOCKET, SO_ERROR, &sockerr, &errlen) == -1)
         sockerr = errno;
+
+    strerror_r(sockerr, err, errsize);
+
     return sockerr;
 }

@@ -8,9 +8,16 @@
 
 #include "cust_sign.h"
 
+int sig_flag = 0;
+char help[] = "help   - help \n"
+              "close  - client active close client socket\n"
+              "exit   - client exit.\n"
+              "send   - client send 16 bytes data.\n"
+              "recv   - client recv data.\n";
+
 void signal_quit_handler(struct ez_signal* sig)
 {
-    EZ_NOTUSED(sig);
+    sig_flag = 1;
 }
 
 int read_char_from_stdin(char* buf, size_t bufsize)
@@ -31,44 +38,40 @@ int read_char_from_stdin(char* buf, size_t bufsize)
     return 0;
 }
 
-int wait_quit(int c)
+void wait_quit(int c)
 {
     char cmd[16];
-
+    char err[256];
     char red[16];
     char buf[16];
     int r;
     ssize_t nwrite, nread;
 
     while (1) {
-        log_info("\ncmd:>");
+        write(STDOUT_FILENO, ":>", 2);
         r = read_char_from_stdin(cmd, 16);
-        if (r <= 0)
+
+        if (sig_flag == 1)
+            break;
+
+        if (r <= 0) {
             continue;
-        else if (strcmp(cmd, "help") == 0) {
-            log_info(
-                "help   - help \n"
-                "close  - client active close client socket\n"
-                "exit   - client exit.\n"
-                "send   - client send 16 bytes data.\n"
-                "recv   - client recv data.\n");
-            continue;
+        } else if (strcmp(cmd, "help") == 0) {
+            write(STDOUT_FILENO, &help[0], sizeof(help) - 1);
         } else if (strcmp(cmd, "close") == 0) {
             log_info("client %d > 客户端主动关闭 ", c);
             ez_net_close_socket(c);
             c = 0;
-            continue;
-        } else if (strcmp(cmd, "exit") == 0) {
-            if (c != 0) {
-                ez_net_close_socket(c);
-            }
-            break;
         } else if (strcmp(cmd, "send") == 0) {
             // 向已经处于close_wait状态的socket发消息，是会出现：Signal: SIGPIPE (Broken pipe)
             r = ez_net_write(c, buf, sizeof(buf), &nwrite);
             log_info("client %d > 发送数据 %li bytes, result: %d .", c, nwrite, r);
-            // 1.对端已经关闭,写入[result=>NET_OK  , nwrite => (0->N)].
-            // 2.对端已经关闭,写入[result=>ANET_ERR, nwrite =>  0   ].
+
+            if (r == ANET_ERR) {
+                memset(&err[0], 0, sizeof(err));
+                r = ez_net_socket_error(c, &err[0], sizeof(err) - 1);
+                log_error("client %d > 发送数据 error [%d, %s]", c, r, err);
+            }
         } else if (strcmp(cmd, "recv") == 0) {
             r = ez_net_read(c, red, sizeof(red), &nread);
             // 对端未关闭下，一直读取是[result=>ANET_OK,     nread => XX]
@@ -78,9 +81,17 @@ int wait_quit(int c)
             if (r == ANET_CLOSE) {
                 ez_net_close_socket(c);
             }
+
+            if (r == ANET_ERR) {
+                memset(&err[0], 0, sizeof(err));
+                r = ez_net_socket_error(c, &err[0], sizeof(err) - 1);
+                log_error("client %d > 接收数据 error [%d, %s]", c, r, err);
+            }
+        } else if (strcmp(cmd, "exit") == 0) {
+            ez_net_close_socket(c);
+            break;
         }
     }
-    return 1;
 }
 
 int main(int argc, char** argv)

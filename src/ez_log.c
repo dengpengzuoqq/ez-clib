@@ -17,10 +17,10 @@
 #define LOG_MAX_LEN 256 /* max length of log message */
 
 struct logger {
-    char* name; /* log file name */
-    int fd; /* log file descriptor */
+    char* name;      /* log file name */
+    int fd;          /* log file descriptor */
     LOG_LEVEL level; /* log level */
-    int nerror; /* # log error */
+    int nerror;      /* log error */
 };
 struct logLevelInfo {
     LOG_LEVEL level;
@@ -204,7 +204,6 @@ void _log_hexdump(char* data, int datalen)
     struct logger* l = &logger;
     char buf[8 * LOG_MAX_LEN];
     size_t i, off, len, size;
-    int save_error_no;
     ssize_t n;
 
     if (l->fd < 0) {
@@ -212,7 +211,6 @@ void _log_hexdump(char* data, int datalen)
     }
 
     /* log hexdump */
-    save_error_no = errno;
     off = 0; /* data offset */
     len = 0; /* length of output buffer */
     size = 8 * LOG_MAX_LEN; /* size of output buffer */
@@ -255,6 +253,4 @@ void _log_hexdump(char* data, int datalen)
     if (n < 0) {
         l->nerror++;
     }
-
-    errno = save_error_no;
 }
