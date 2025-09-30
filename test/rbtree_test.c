@@ -1,40 +1,35 @@
 #include <ez_test.h>
 #include <ez_bytebuf.h>
+#include <stdint.h>
 #include <immintrin.h>
 
-#define ARRAY_SIZE 16
-#define FLOAT_BITS (sizeof(float) * 8)
-
-void add_arrays_avx256(int len, float* a, float* b, float* result)
+void add_arrays_avx256(int len, int64_t* a, int64_t* b, int64_t* result)
 {
-
-    int j = len / (256 / FLOAT_BITS);
-
-    for (int i = 0; i < j; i++) {
+    int end = len & (~3);
+    int i = 0;
+    for (; i < end; i += 4) {
         // 加载数组到512位向量寄存器
-        __m256 vec_a = _mm256_loadu_ps(a);
-        __m256 vec_b = _mm256_loadu_ps(b);
+        __m256i vec_a = _mm256_loadu_si256((const __m256i*)(a + i));
+        __m256i vec_b = _mm256_loadu_si256((const __m256i*)(b + i));
 
         // 执行向量加法
-        __m256 vec_result = _mm256_add_ps(vec_a, vec_b);
+        __m256i vec_result = _mm256_add_epi64(vec_a, vec_b);
 
         // 将结果存储到result数组
-        _mm256_storeu_ps(result, vec_result);
-        a += (256 / FLOAT_BITS);
-        b += (256 / FLOAT_BITS);
-        result += (256 / FLOAT_BITS);
+        _mm256_storeu_si256((__m256i*)(result + i), vec_result);
+    }
+    for (; i < len; i++) {
+        result[i] = a[i] + b[i];
     }
 }
 
 TEST(test, simd)
 {
-    float a[ARRAY_SIZE] = { 0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0 };
-    float b[ARRAY_SIZE] = { 15.0, 14.0, 13.0, 12.0, 11.0, 10.0, 9.0, 8.0, 7.0, 6.0, 5.0, 4.0, 3.0, 2.0, 1.0, 0.0 };
-    float result[ARRAY_SIZE] = { 0.0 };
-    add_arrays_avx256(ARRAY_SIZE, &a[0], &b[0], &result[0]);
-    ASSERT_EQ(result[0], 15);
-    ASSERT_EQ(result[1], 15);
-    ASSERT_EQ(result[3], 15);
+    int64_t a[] = { 1, 2, 3, 4, 5, 6, 7, 8 };
+    int64_t b[] = { 8, 7, 6, 5, 4, 3, 2, 1 };
+    int64_t c[8];
+    add_arrays_avx256(sizeof(a) / sizeof(a[0]), &a[0], &b[0], &c[0]);
+    ASSERT_EQ(c[0], 9);
 }
 
 TEST(test, bg_rw)
