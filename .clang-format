@@ -1,3 +1,4 @@
 Language: C
 BasedOnStyle: WebKit
 SortIncludes: false
+IndentWidth: 4
