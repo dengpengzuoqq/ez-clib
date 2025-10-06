@@ -121,7 +121,7 @@ static void ezApiDelEvent(ez_event_loop_t* eventLoop, int fd, int mask, int oldm
     }
 }
 
-static int ezApiPoll(ez_event_loop_t* eventLoop, int timeout)
+static int ezApiPoll(ez_event_loop_t* eventLoop, int mstime)
 {
     ezApiState* state = eventLoop->apidata;
     int retval, numevents = 0;
@@ -131,10 +131,10 @@ static int ezApiPoll(ez_event_loop_t* eventLoop, int timeout)
     //  0：立即返回，即使无事件
     // >0：等待指定时长后超时返回
     //
-    if (timeout >= 0 ) {
+    if (mstime >= 0 ) {
         struct timespec timeout;
-        timeout.tv_sec = timeout / 1000;
-        timeout.tv_nsec = (timeout % 1000) * 1000000;
+        timeout.tv_sec = mstime / 1000;
+        timeout.tv_nsec = (mstime % 1000) * 1000000;
         retval = kevent(state->kqfd, NULL, 0, state->events, eventLoop->setsize,
                         &timeout);
     } else {

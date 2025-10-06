@@ -145,7 +145,7 @@ SUCCESS:
 
 static void print_client_info(ez_rbtree_node_t *node) {
     client_t *c = EZ_CONTAINER_OF(node, client_t, rbnode);
-    log_info("client [%d] create:%d last:%d", c->fd, c->create_time, c->last_time);
+    log_info("client [%d] create:%ld last:%ld", c->fd, c->create_time, c->last_time);
 }
 
 int server_clients(ez_event_loop_t *eventLoop, int64_t timeId, void *data) {
