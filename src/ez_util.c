@@ -35,6 +35,8 @@ void ez_localtime_r(const time_t* _time_t, struct tm* _tm)
     localtime_r(_time_t, _tm);
 #elif defined(__MINGW__) || defined(__MINGW32__)
     localtime_s(_tm, _time_t);
+#elif defined(__APPLE__)
+    localtime_r(_time_t, _tm);
 #else
 #error "localtime_r not defined."
 #endif

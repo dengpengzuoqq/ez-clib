@@ -74,6 +74,8 @@ struct ez_event_loop_s {
 
 #if defined(__linux__)
 #include "ez_epoll.c"
+#elif defined (__APPLE__)
+#include "ez_kqueue.c"
 #else
 #error "not support os!"
 #endif

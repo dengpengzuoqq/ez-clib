@@ -1,4 +1,5 @@
-Language: C
 BasedOnStyle: WebKit
 SortIncludes: false
 IndentWidth: 4
+UseTab: false
+AllowShortIfStatementsOnASingleLine: false

@@ -3,8 +3,7 @@ set(CMAKE_C_STANDARD 11)
 include_directories(
         ${CMAKE_CURRENT_SOURCE_DIR}/../src
 )
-
-set(CMAKE_C_FLAGS "-mavx2")
+set(CMAKE_C_FLAGS "-mavx2 -L/usr/local/lib")
 
 # build exe
 add_executable(echo_svr echo_s.c cust_sign.c)

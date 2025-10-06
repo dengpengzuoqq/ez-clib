@@ -1,7 +1,6 @@
 #include "cust_sign.h"
 
 #include <errno.h>
-#include <error.h>
 #include <ez_log.h>
 #include <signal.h>
 #include <string.h>

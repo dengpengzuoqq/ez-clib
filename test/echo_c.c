@@ -15,10 +15,7 @@ char help[] = "help   - help \n"
               "send   - client send 16 bytes data.\n"
               "recv   - client recv data.\n";
 
-void signal_quit_handler(struct ez_signal* sig)
-{
-    sig_flag = 1;
-}
+void signal_quit_handler(struct ez_signal* sig) { sig_flag = 1; }
 
 int read_char_from_stdin(char* buf, size_t bufsize)
 {

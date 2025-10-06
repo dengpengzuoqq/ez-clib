@@ -15,6 +15,7 @@
 #include <sys/types.h>
 #include <sys/un.h>
 #include <unistd.h>
+#include <string.h>
 
 static const char* const SFNA[] = { "", "AF_UNIX", "AF_INET", "AF_INET6" };
 static const char* const STNA[] = { "", "SOCK_STREAM", "SOCK_DGRAM", "SOCK_RAW" };
