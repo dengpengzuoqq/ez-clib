@@ -1,13 +1,14 @@
 set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_FLAGS "-mavx2")
 
 include_directories(
         ${CMAKE_CURRENT_SOURCE_DIR}/../src
 )
-set(CMAKE_C_FLAGS "-mavx2 -L/usr/local/lib")
+link_directories(BEFORE /usr/local/lib)
 
 # build exe
 add_executable(echo_svr echo_s.c cust_sign.c)
-target_link_libraries(echo_svr jemalloc pthread ez_cutil_static)
+target_link_libraries(echo_svr jemalloc ez_cutil_static)
 set_target_properties(echo_svr PROPERTIES LINKER_LANGUAGE "C")
 set_target_properties(echo_svr PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${EXECUTABLE_OUTPUT_PATH}")
 
