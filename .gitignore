@@ -10,7 +10,6 @@ cscope.*
 
 # CLion project files
 .idea/**
-.zed/**
 bin/
 lib/
 build/

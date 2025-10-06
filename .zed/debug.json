@@ -1,0 +1,17 @@
+// Project-local debug tasks
+//
+// For more documentation on how to configure debug tasks,
+// see: https://zed.dev/docs/debugger
+[
+  {
+    "label": "Debug echo_svr",
+    "build": {
+      "command": "make",
+      "args": ["-j4"],
+      "cwd": "$ZED_WORKTREE_ROOT/build"
+    },
+    "program": "$ZED_WORKTREE_ROOT/bin/echo_svr",
+    "request": "launch",
+    "adapter": "CodeLLDB"
+  }
+]
