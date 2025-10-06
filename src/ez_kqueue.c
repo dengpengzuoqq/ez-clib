@@ -126,17 +126,18 @@ static int ezApiPoll(ez_event_loop_t* eventLoop, int timeout)
     ezApiState* state = eventLoop->apidata;
     int retval, numevents = 0;
 
-    if (timeout != 0) {
-        /*
+    // timeout: 超时时间（毫秒）：
+    // -1：无限阻塞，直到事件发生
+    //  0：立即返回，即使无事件
+    // >0：等待指定时长后超时返回
+    if (timeout >= 0 ) {
         struct timespec timeout;
-        timeout.tv_sec = tvp->tv_sec;
-        timeout.tv_nsec = tvp->tv_usec * 1000;
+        timeout.tv_sec = timeout / 1000;
+        timeout.tv_nsec = (timeout % 1000) * 1000000;
         retval = kevent(state->kqfd, NULL, 0, state->events, eventLoop->setsize,
                         &timeout);
-        */
-        retval = kevent(state->kqfd, NULL, 0, state->events, eventLoop->setsize,
-            NULL);
     } else {
+        // kevent timeout 传递NULL时，无限等待
         retval = kevent(state->kqfd, NULL, 0, state->events, eventLoop->setsize,
             NULL);
     }
