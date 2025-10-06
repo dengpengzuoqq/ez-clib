@@ -12,6 +12,8 @@
     },
     "program": "$ZED_WORKTREE_ROOT/bin/echo_svr",
     "request": "launch",
-    "adapter": "CodeLLDB"
+    // linux gdb,
+    // macos CodeLLDB
+    "adapter": "GDB"
   }
 ]
