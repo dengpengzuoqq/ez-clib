@@ -1,5 +1,3 @@
-Language: Cpp
-
+Language: C
 BasedOnStyle: WebKit
-
 SortIncludes: false

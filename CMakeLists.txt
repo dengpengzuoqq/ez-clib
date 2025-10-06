@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 2.8.4)
+cmake_minimum_required(VERSION 3.5)
 project(ez_cutil)
 
 set(CMAKE_C_STANDARD 11)
@@ -8,6 +8,7 @@ set(CMAKE_C_FLAGS "-Wall -std=gnu11")
 
 set(EXECUTABLE_OUTPUT_PATH ${PROJECT_SOURCE_DIR}/bin)
 set(LIBRARY_OUTPUT_PATH    ${PROJECT_SOURCE_DIR}/lib)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 ADD_SUBDIRECTORY(src)
 ADD_SUBDIRECTORY(test)
