@@ -8,12 +8,13 @@ cscope.*
 # python objectes
 .pyc
 
-# CLion project files 
+# CLion project files
 .idea/**
-bin
-lib
-build
-cmake-build-debug
+bin/
+lib/
+build/
+cmake-build-debug/
+.cache/
 
 # Libraries
 *.lib
