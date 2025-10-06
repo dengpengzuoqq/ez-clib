@@ -130,6 +130,7 @@ static int ezApiPoll(ez_event_loop_t* eventLoop, int timeout)
     // -1：无限阻塞，直到事件发生
     //  0：立即返回，即使无事件
     // >0：等待指定时长后超时返回
+    //
     if (timeout >= 0 ) {
         struct timespec timeout;
         timeout.tv_sec = timeout / 1000;
