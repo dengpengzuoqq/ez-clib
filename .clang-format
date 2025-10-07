@@ -1,4 +1,4 @@
-BasedOnStyle: WebKit
+BasedOnStyle: Google
 SortIncludes: false
 IndentWidth: 4
 UseTab: false

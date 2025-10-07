@@ -1,21 +1,21 @@
-#include <ez_test.h>
 #include <ez_bytebuf.h>
-#include <stdint.h>
+#include <ez_test.h>
 #include <immintrin.h>
+#include <stdint.h>
 
-void add_arrays_avx256(int len, int64_t *a, int64_t *b, int64_t *result) {
+void add_arrays_avx256(int len, int64_t* a, int64_t* b, int64_t* result) {
     int end = len & (~3);
     int i = 0;
     for (; i < end; i += 4) {
         // 加载数组到512位向量寄存器
-        __m256i vec_a = _mm256_loadu_si256((const __m256i *)(a + i));
-        __m256i vec_b = _mm256_loadu_si256((const __m256i *)(b + i));
+        __m256i vec_a = _mm256_loadu_si256((const __m256i*)(a + i));
+        __m256i vec_b = _mm256_loadu_si256((const __m256i*)(b + i));
 
         // 执行向量加法
         __m256i vec_result = _mm256_add_epi64(vec_a, vec_b);
 
         // 将结果存储到result数组
-        _mm256_storeu_si256((__m256i *)(result + i), vec_result);
+        _mm256_storeu_si256((__m256i*)(result + i), vec_result);
     }
     for (; i < len; i++) {
         result[i] = a[i] + b[i];
@@ -31,7 +31,7 @@ TEST(test, simd) {
 }
 
 TEST(test, bg_rw) {
-    bytebuf_t *buf = new_bytebuf(64);
+    bytebuf_t* buf = new_bytebuf(64);
     bytebuf_write_int8(buf, 0x1f);
     bytebuf_write_int16(buf, 0x2f3f);
     bytebuf_write_int32(buf, 0x4f5f6f7f);
@@ -56,7 +56,7 @@ TEST(test, bg_rw) {
 }
 
 TEST(test, le_rw) {
-    bytebuf_t *buf = new_bytebuf(64);
+    bytebuf_t* buf = new_bytebuf(64);
     bytebuf_write_int16_le(buf, 0x2f3f);
     bytebuf_write_int32_le(buf, 0x4f5f6f7f);
     bytebuf_write_int64_le(buf, 0x8f9f00008f9f0000);
@@ -86,7 +86,7 @@ TEST(test, le_rw) {
     free_bytebuf(buf);
 }
 
-int main(int argc, char **argv) {
+int main(int argc, char** argv) {
     init_default_suite();
     SUITE_ADD_TEST(test, bg_rw);
     SUITE_ADD_TEST(test, le_rw);
