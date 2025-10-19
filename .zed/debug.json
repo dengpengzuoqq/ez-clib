@@ -10,10 +10,10 @@
       "args": ["-j4"],
       "cwd": "$ZED_WORKTREE_ROOT/build"
     },
-    "program": "$ZED_WORKTREE_ROOT/bin/echo_svr",
+    "program": "$ZED_WORKTREE_ROOT/bin/rbtree_test",
     "request": "launch",
     // linux gdb,
     // macos CodeLLDB
-    "adapter": "GDB"
+    "adapter": "CodeLLDB"
   }
 ]
