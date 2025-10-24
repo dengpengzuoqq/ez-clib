@@ -56,10 +56,10 @@ void run_default_suite()
         switch (p->result) {
         case R_FAIL_BREAK:
             fprintf(stdout, "%s\n", p->msg);
-            fprintf(stdout, COL_BEGIN(40, 31) "[     FAILED ] " COL_BEGIN(40, 37) "%s (%lld ms)" COL_END "\n", p->name, cst);
+            fprintf(stdout, COL_BEGIN(40, 31) "[     FAILED ] " COL_BEGIN(40, 37) "%s (%ld ms)" COL_END "\n", p->name, cst);
             break;
         default:
-            fprintf(stdout, COL_BEGIN(40, 32) "[         OK ] " COL_BEGIN(40, 37) "%s (%lld ms)" COL_END "\n", p->name, cst);
+            fprintf(stdout, COL_BEGIN(40, 32) "[         OK ] " COL_BEGIN(40, 37) "%s (%ld ms)" COL_END "\n", p->name, cst);
         }
 
         if (p->result == R_FAIL_BREAK) {
