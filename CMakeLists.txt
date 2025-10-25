@@ -4,6 +4,8 @@ project(ez_cutil)
 set(CMAKE_C_STANDARD 11)
 
 set(CMAKE_VERBOSE_MAKEFILE off)
+set(CMAKE_C_COMPILER clang)
+set(CMAKE_CXX_COMPILER clang++)
 set(CMAKE_C_FLAGS "-Wall -std=gnu11")
 
 set(EXECUTABLE_OUTPUT_PATH ${PROJECT_SOURCE_DIR}/bin)
