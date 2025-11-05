@@ -3,32 +3,32 @@
 #include <sys/eventfd.h>
 #include <unistd.h>
 
-typedef struct ezApiState {
+typedef struct ez_epoll_state_s {
     int epfd;
     int evfd;
-    struct epoll_event* events;
-} ezApiState;
+    struct epoll_event *events;
+} ez_epoll_state;
 
-static eventfd_t _STOP_CMD = 0xFF;
+static eventfd_t CMD_STOP = 0xFF ;
 
-static void ezApiDoEventfdCmd(ez_event_loop_t* eventLoop)
-{
+static void ez_epoll_eventfd_cmd(ez_event_loop_t *eventLoop) {
     eventfd_t cmd = 0;
-    ezApiState* state = (ezApiState*)eventLoop->apidata;
+    ez_epoll_state *state = (ez_epoll_state *) eventLoop->apidata;
 
-    eventfd_read(state->evfd, &cmd);
-    if (cmd == _STOP_CMD) {
-        eventLoop->stop = 1;
+    int r = eventfd_read(state->evfd, &cmd);
+    log_info("evfd:%d cmd: %ld, r:%d", state->evfd, cmd, r);
+
+    if (cmd == CMD_STOP) {
+        eventLoop->apidata->stop = 1;
     }
 }
 
-static int ezApiCreate(ez_event_loop_t* eventLoop)
-{
-    ezApiState* state = (ezApiState*)ez_malloc(sizeof(ezApiState));
+int ez_epoll_create(ez_event_loop_t *eventLoop) {
+    ez_epoll_state *state = (ez_epoll_state *) ez_malloc(sizeof(ez_epoll_state));
 
     if (!state)
         return AE_ERR;
-    state->events = (struct epoll_event*)ez_malloc(sizeof(struct epoll_event) * eventLoop->setsize);
+    state->events = (struct epoll_event *) ez_malloc(sizeof(struct epoll_event) * eventLoop->setsize);
     if (!state->events) {
         ez_free(state);
         return AE_ERR;
@@ -47,13 +47,12 @@ static int ezApiCreate(ez_event_loop_t* eventLoop)
         return AE_ERR;
     }
 
-    eventLoop->apidata = state;
+    eventLoop->apidata->data = state;
     return AE_OK;
 }
 
-static void ezApiDelete(ez_event_loop_t* eventLoop)
-{
-    ezApiState* state = eventLoop->apidata;
+void ez_epoll_delete(ez_event_loop_t *eventLoop) {
+    ez_epoll_state *state = eventLoop->apidata->data;
 
     close(state->epfd);
     close(state->evfd);
@@ -62,16 +61,15 @@ static void ezApiDelete(ez_event_loop_t* eventLoop)
     ez_free(state);
 }
 
-static int ezApiAddEvent(ez_event_loop_t* eventLoop, int fd, int mask, int old_mask)
-{
-    ezApiState* state = eventLoop->apidata;
+int ez_epoll_add_event(ez_event_loop_t *eventLoop, int fd, int mask, int oldmask) {
+    ez_epoll_state *state = eventLoop->apidata->data;
     struct epoll_event ee;
     /* If the fd was already monitored for some event, we need a MOD
      * operation. Otherwise we need an ADD operation. */
-    int op = (old_mask == AE_NONE) ? EPOLL_CTL_ADD : EPOLL_CTL_MOD;
+    int op = (oldmask == AE_NONE) ? EPOLL_CTL_ADD : EPOLL_CTL_MOD;
 
     ee.events = 0;
-    mask |= old_mask; /* Merge old events */
+    mask |= oldmask; /* Merge old events */
     if (mask & AE_READABLE)
         ee.events |= EPOLLIN;
     if (mask & AE_WRITABLE)
@@ -83,9 +81,8 @@ static int ezApiAddEvent(ez_event_loop_t* eventLoop, int fd, int mask, int old_m
     return AE_OK;
 }
 
-static void ezApiDelEvent(ez_event_loop_t* eventLoop, int fd, int delmask, int oldmask)
-{
-    ezApiState* state = eventLoop->apidata;
+void ez_epoll_del_event(ez_event_loop_t *eventLoop, int fd, int delmask, int oldmask) {
+    ez_epoll_state *state = eventLoop->apidata->data;
     struct epoll_event ee;
     int mask = oldmask & (~delmask);
 
@@ -105,27 +102,25 @@ static void ezApiDelEvent(ez_event_loop_t* eventLoop, int fd, int delmask, int o
     }
 }
 
-static void ezApiStop(ez_event_loop_t* eventLoop)
-{
-    ezApiState* state = eventLoop->apidata;
-    eventfd_write(state->evfd, _STOP_CMD);
+void ez_epoll_stop(ez_event_loop_t *eventLoop) {
+    ez_epoll_state *state = eventLoop->apidata->data;
+    eventfd_write(state->evfd, CMD_STOP);
+    log_info("write evfd:%d cmd: %ld", state->evfd, CMD_STOP);
+    eventLoop->apidata->stop = 1;
 }
 
-static void ezApiBeforePoll(ez_event_loop_t* eventLoop)
-{
-    ezApiState* state = eventLoop->apidata;
-    ezApiAddEvent(eventLoop, state->evfd, AE_READABLE, AE_NONE);
+void ez_epoll_before_poll(ez_event_loop_t *eventLoop) {
+    ez_epoll_state *state = eventLoop->apidata->data;
+    ez_epoll_add_event(eventLoop, state->evfd, AE_READABLE, AE_NONE);
 }
 
-static void ezApiAfterPoll(ez_event_loop_t* eventLoop)
-{
-    ezApiState* state = eventLoop->apidata;
-    ezApiDelEvent(eventLoop, state->evfd, AE_READABLE, AE_READABLE);
+void ez_epoll_after_poll(ez_event_loop_t *eventLoop) {
+    ez_epoll_state *state = eventLoop->apidata->data;
+    ez_epoll_del_event(eventLoop, state->evfd, AE_READABLE, AE_READABLE);
 }
 
-static int ezApiPoll(ez_event_loop_t* eventLoop, int timeout)
-{
-    ezApiState* state = eventLoop->apidata;
+int ez_epoll_poll(ez_event_loop_t *eventLoop, int timeout) {
+    ez_epoll_state *state = eventLoop->apidata->data;
     int retval, numevents = 0;
     int err;
     if (timeout < 0)
@@ -145,7 +140,7 @@ static int ezApiPoll(ez_event_loop_t* eventLoop, int timeout)
         numevents = retval;
         i = 0;
         for (j = 0; j < retval; j++) {
-            struct epoll_event* e = state->events + j;
+            struct epoll_event *e = state->events + j;
             int what = e->events;
 
             /* nginx 处理方式 */
@@ -173,7 +168,7 @@ static int ezApiPoll(ez_event_loop_t* eventLoop, int timeout)
 
             // do inner event fd command.
             if (e->data.fd == state->evfd) {
-                ezApiDoEventfdCmd(eventLoop);
+                ez_epoll_eventfd_cmd(eventLoop);
                 --numevents; // 却掉eventfd数.
                 continue;
             }
@@ -185,3 +180,19 @@ static int ezApiPoll(ez_event_loop_t* eventLoop, int timeout)
     }
     return numevents;
 }
+
+static ez_event_api_t module = {
+        .name = "epoll",
+        .data = NULL,
+        .stop = 0,
+        .create = ez_epoll_create,
+        .delete = ez_epoll_delete,
+
+        .before = ez_epoll_before_poll,
+        .run_poll = ez_epoll_poll,
+        .after = ez_epoll_after_poll,
+        .stop_poll = ez_epoll_stop,
+
+        .add_event = ez_epoll_add_event,
+        .del_event = ez_epoll_del_event
+};

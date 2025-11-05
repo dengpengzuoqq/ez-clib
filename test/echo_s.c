@@ -149,7 +149,7 @@ static void print_client_info(ez_rbtree_node_t *node) {
 }
 
 int server_clients(ez_event_loop_t *eventLoop, int64_t timeId, void *data) {
-    EZ_NOTUSED(timeId);
+    log_info("timeId:%ld ...", timeId);
     server_t *server = (server_t *)data;
     rbtree_foreach(&server->rb_clients, &print_client_info);
     return AE_TIMER_NEXT;
@@ -157,9 +157,13 @@ int server_clients(ez_event_loop_t *eventLoop, int64_t timeId, void *data) {
 
 void run_echo_server(server_t *svr) {
     log_info("server %d bind %s:%d wait client ...", svr->fd, svr->addr, svr->port);
-    ez_create_time_event(svr->ez_loop, 10 * 1000L, &server_clients, svr);
+    int64_t timeid = ez_create_time_event(svr->ez_loop, 10 * 1000L, &server_clients, svr);
     ez_create_file_event(svr->ez_loop, svr->fd, AE_READABLE, &accept_handler, svr);
+
     ez_run_event_loop(svr->ez_loop);
+
+    ez_delete_file_event(svr->ez_loop, svr->fd, AE_READABLE);
+    ez_delete_time_event(svr->ez_loop, timeid);
 }
 
 server_t *server = NULL;
