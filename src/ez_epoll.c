@@ -9,26 +9,26 @@ typedef struct ez_epoll_state_s {
     struct epoll_event *events;
 } ez_epoll_state;
 
-static eventfd_t CMD_STOP = 0xFF ;
+#define CMD_STOP 0xfeef
 
-static void ez_epoll_eventfd_cmd(ez_event_loop_t *eventLoop) {
+static void _do_eventfd_cmd(ez_event_loop_t *eventLoop) {
     eventfd_t cmd = 0;
-    ez_epoll_state *state = (ez_epoll_state *) eventLoop->apidata;
+    ez_epoll_state *state = eventLoop->apidata;
 
     int r = eventfd_read(state->evfd, &cmd);
-    log_info("evfd:%d cmd: %ld, r:%d", state->evfd, cmd, r);
+    log_debug("epool_evfd:%d cmd:%d, r:%d", state->evfd, cmd, r);
 
     if (cmd == CMD_STOP) {
-        eventLoop->apidata->stop = 1;
+        eventLoop->stop = 1;
     }
 }
 
-int ez_epoll_create(ez_event_loop_t *eventLoop) {
+int api_epoll_create(ez_event_loop_t *eventLoop) {
     ez_epoll_state *state = (ez_epoll_state *) ez_malloc(sizeof(ez_epoll_state));
 
     if (!state)
         return AE_ERR;
-    state->events = (struct epoll_event *) ez_malloc(sizeof(struct epoll_event) * eventLoop->setsize);
+    state->events = (struct epoll_event *) ez_malloc(sizeof(struct epoll_event) * eventLoop->size);
     if (!state->events) {
         ez_free(state);
         return AE_ERR;
@@ -47,22 +47,24 @@ int ez_epoll_create(ez_event_loop_t *eventLoop) {
         return AE_ERR;
     }
 
-    eventLoop->apidata->data = state;
+    eventLoop->apidata = state;
     return AE_OK;
 }
 
-void ez_epoll_delete(ez_event_loop_t *eventLoop) {
-    ez_epoll_state *state = eventLoop->apidata->data;
+void api_epoll_delete(ez_event_loop_t *eventLoop) {
+    ez_epoll_state *state = eventLoop->apidata;
 
     close(state->epfd);
     close(state->evfd);
 
     ez_free(state->events);
     ez_free(state);
+
+    eventLoop->apidata = NULL;
 }
 
-int ez_epoll_add_event(ez_event_loop_t *eventLoop, int fd, int mask, int oldmask) {
-    ez_epoll_state *state = eventLoop->apidata->data;
+int api_epoll_add_event(ez_event_loop_t *eventLoop, int fd, int mask, int oldmask) {
+    ez_epoll_state *state = eventLoop->apidata;
     struct epoll_event ee;
     /* If the fd was already monitored for some event, we need a MOD
      * operation. Otherwise we need an ADD operation. */
@@ -81,8 +83,8 @@ int ez_epoll_add_event(ez_event_loop_t *eventLoop, int fd, int mask, int oldmask
     return AE_OK;
 }
 
-void ez_epoll_del_event(ez_event_loop_t *eventLoop, int fd, int delmask, int oldmask) {
-    ez_epoll_state *state = eventLoop->apidata->data;
+void api_epoll_del_event(ez_event_loop_t *eventLoop, int fd, int delmask, int oldmask) {
+    ez_epoll_state *state = eventLoop->apidata;
     struct epoll_event ee;
     int mask = oldmask & (~delmask);
 
@@ -102,25 +104,24 @@ void ez_epoll_del_event(ez_event_loop_t *eventLoop, int fd, int delmask, int old
     }
 }
 
-void ez_epoll_stop(ez_event_loop_t *eventLoop) {
-    ez_epoll_state *state = eventLoop->apidata->data;
-    eventfd_write(state->evfd, CMD_STOP);
-    log_info("write evfd:%d cmd: %ld", state->evfd, CMD_STOP);
-    eventLoop->apidata->stop = 1;
+void api_epoll_stop(ez_event_loop_t *eventLoop) {
+    ez_epoll_state *state = eventLoop->apidata;
+    int r = eventfd_write(state->evfd, CMD_STOP);
+    log_debug("epool_evfd:%d cmd:%d, r:%d", state->evfd, CMD_STOP, r);
 }
 
-void ez_epoll_before_poll(ez_event_loop_t *eventLoop) {
-    ez_epoll_state *state = eventLoop->apidata->data;
-    ez_epoll_add_event(eventLoop, state->evfd, AE_READABLE, AE_NONE);
+void api_epoll_before_poll(ez_event_loop_t *eventLoop) {
+    ez_epoll_state *state = eventLoop->apidata;
+    api_epoll_add_event(eventLoop, state->evfd, AE_READABLE, AE_NONE);
 }
 
-void ez_epoll_after_poll(ez_event_loop_t *eventLoop) {
-    ez_epoll_state *state = eventLoop->apidata->data;
-    ez_epoll_del_event(eventLoop, state->evfd, AE_READABLE, AE_READABLE);
+void api_epoll_after_poll(ez_event_loop_t *eventLoop) {
+    ez_epoll_state *state = eventLoop->apidata;
+    api_epoll_del_event(eventLoop, state->evfd, AE_READABLE, AE_READABLE);
 }
 
-int ez_epoll_poll(ez_event_loop_t *eventLoop, int timeout) {
-    ez_epoll_state *state = eventLoop->apidata->data;
+int api_epoll_poll(ez_event_loop_t *eventLoop, int timeout) {
+    ez_epoll_state *state = eventLoop->apidata;
     int retval, numevents = 0;
     int err;
     if (timeout < 0)
@@ -130,7 +131,7 @@ int ez_epoll_poll(ez_event_loop_t *eventLoop, int timeout) {
     //  0：立即返回，即使无事件
     // >0：等待指定时长后超时返回
     do {
-        retval = epoll_wait(state->epfd, state->events, eventLoop->setsize, timeout);
+        retval = epoll_wait(state->epfd, state->events, eventLoop->size, timeout);
         // was interrupted try again.
     } while (retval == -1 && ((err = errno) == EINTR));
 
@@ -166,9 +167,9 @@ int ez_epoll_poll(ez_event_loop_t *eventLoop, int timeout) {
             if (!mask)
                 continue;
 
-            // do inner event fd command.
+            // 优先处理 evfd 的事件
             if (e->data.fd == state->evfd) {
-                ez_epoll_eventfd_cmd(eventLoop);
+                _do_eventfd_cmd(eventLoop);
                 --numevents; // 却掉eventfd数.
                 continue;
             }
@@ -183,16 +184,14 @@ int ez_epoll_poll(ez_event_loop_t *eventLoop, int timeout) {
 
 static ez_event_api_t module = {
         .name = "epoll",
-        .data = NULL,
-        .stop = 0,
-        .create = ez_epoll_create,
-        .delete = ez_epoll_delete,
+        .create = api_epoll_create,
+        .delete = api_epoll_delete,
 
-        .before = ez_epoll_before_poll,
-        .run_poll = ez_epoll_poll,
-        .after = ez_epoll_after_poll,
-        .stop_poll = ez_epoll_stop,
+        .before = api_epoll_before_poll,
+        .do_poll = api_epoll_poll,
+        .after = api_epoll_after_poll,
+        .stop_poll = api_epoll_stop,
 
-        .add_event = ez_epoll_add_event,
-        .del_event = ez_epoll_del_event
+        .add_event = api_epoll_add_event,
+        .del_event = api_epoll_del_event
 };

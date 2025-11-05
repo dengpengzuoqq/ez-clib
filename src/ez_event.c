@@ -30,8 +30,8 @@ static inline ez_file_event_t *cast_to_file_event(ez_rbtree_node_t *node) {
 
 /* Time event structure */
 typedef struct ez_time_event_s {
-    int64_t id; /* time event identifier. */
-    int64_t period; /* milliseconds */
+    int64_t id;      /* time event identifier. */
+    int64_t period;  /* milliseconds */
     int64_t when_ms; /* Firing milliseconds */
     ezTimeProc timeProc;
     void *clientData;
@@ -51,42 +51,40 @@ typedef struct ez_fired_event_s {
 
 typedef struct ez_event_api_s {
     char *name;
-    void *data;
-    int stop;
 
-    int (*create)(ez_event_loop_t *eventLoop);
+    int  (*create)(ez_event_loop_t *eventLoop);
     void (*delete)(ez_event_loop_t *eventLoop);
 
     void (*before)(ez_event_loop_t *eventLoop);
-    int (*run_poll)(ez_event_loop_t *eventLoop, int timeout);
+    int  (*do_poll)(ez_event_loop_t *eventLoop, int timeout);
     void (*after)(ez_event_loop_t *eventLoop);
-    void (*stop_poll)(ez_event_loop_t *eventLoop);
 
-    int (*add_event)(ez_event_loop_t *eventLoop, int fd, int mask, int oldmask);
+    void (*stop_poll)(ez_event_loop_t *eventLoop);
+    int  (*add_event)(ez_event_loop_t *eventLoop, int fd, int mask, int oldmask);
     void (*del_event)(ez_event_loop_t *eventLoop, int fd, int delmask, int oldmask);
 } ez_event_api_t;
 
 /* State of an event based program */
 struct ez_event_loop_s {
-    ez_event_api_t *apidata; /* This is used for event polling API specific data */
+    void *apidata;
+    ez_event_api_t *api;
 
-    int setsize; /* max number of file descriptors tracked */
-    int count; /* add file event count */
-
+    int stop;
+    int size;               /* max number of file descriptors tracked */
+    int count;              /* add file | time event count */
     ez_rbtree_t rbtree_events; /* rbtree file events */
     ez_rbtree_node_t rbnode_sentinel; /* rbtree sentinel node */
     ez_rbtree_node_t *free_events; /* free rbtree node linked list (node->parent) */
 
-    time_t lastTime; /* Used to detect system clock skew */
-    int64_t timeNextId;
+    time_t last_time;  /* Used to detect system clock skew */
+    int64_t time_id;
     list_head_t time_events; /* 按照时间长短和ID进行比较放入的队列 */
-
     ez_fired_event_t *fired; /* Fired events */
 };
 
 #if defined(__linux__)
 #include "ez_epoll.c"
-#elif defined (__APPLE__)
+#elif defined(__APPLE__)
 #include "ez_kqueue.c"
 #else
 #error "not support os!"
@@ -136,12 +134,15 @@ ez_event_loop_t *ez_create_event_loop(int setsize) {
 
     init_list_head(&eventLoop->time_events);
 
-    eventLoop->setsize = setsize;
-    eventLoop->lastTime = time(NULL);
-    eventLoop->timeNextId = 0;
-    eventLoop->apidata = &module;
+    eventLoop->size = setsize;
+    eventLoop->last_time = time(NULL);
+    eventLoop->time_id = 0;
+    eventLoop->stop = 0;
 
-    if (eventLoop->apidata->create(eventLoop) != AE_OK)
+    eventLoop->api = &module;
+    eventLoop->apidata = NULL;
+
+    if (eventLoop->api->create(eventLoop) != AE_OK)
         goto err;
 
     return eventLoop;
@@ -157,9 +158,11 @@ void ez_delete_event_loop(ez_event_loop_t *eventLoop) {
     ez_rbtree_node_t *i;
     ez_file_event_t *e;
     ez_time_event_t *t;
+
     if (!eventLoop)
         return;
-    eventLoop->apidata->delete(eventLoop);
+
+    eventLoop->api->delete(eventLoop);
 
     // free ez_file_event_t.
     for (i = eventLoop->free_events; i != NULL;) {
@@ -167,6 +170,7 @@ void ez_delete_event_loop(ez_event_loop_t *eventLoop) {
         i = i->parent;
         ez_free(e);
     }
+
     while ((i = rbtree_min_node(&eventLoop->rbtree_events)) != NULL) {
         rbtree_delete(&eventLoop->rbtree_events, i);
         e = cast_to_file_event(i);
@@ -189,10 +193,11 @@ void ez_delete_event_loop(ez_event_loop_t *eventLoop) {
 void ez_stop_event_loop(ez_event_loop_t *eventLoop) {
     if (!eventLoop)
         return;
-    eventLoop->apidata->stop_poll(eventLoop);
+    eventLoop->api->stop_poll(eventLoop);
 }
 
-int ez_create_file_event(ez_event_loop_t *eventLoop, int fd, EVENT_MASK mask, ezFileProc proc, void *clientData) {
+int ez_create_file_event(ez_event_loop_t *eventLoop, int fd, EVENT_MASK mask,
+                         ezFileProc proc, void *clientData) {
     if (mask == AE_NONE)
         return AE_ERR;
 
@@ -201,8 +206,9 @@ int ez_create_file_event(ez_event_loop_t *eventLoop, int fd, EVENT_MASK mask, ez
     int is_new = 0;
 
     if (fe == NULL) {
-        if (eventLoop->count >= eventLoop->setsize) {
-            log_error("event loop create file event count's over setsize:%d !", eventLoop->setsize);
+        if (eventLoop->count >= eventLoop->size) {
+            log_error("event loop create file event count's over size:%d !",
+                      eventLoop->size);
             return AE_ERR;
         }
         // 从回收链接表中取
@@ -229,7 +235,7 @@ int ez_create_file_event(ez_event_loop_t *eventLoop, int fd, EVENT_MASK mask, ez
         oldmask = fe->mask;
     }
 
-    if (eventLoop->apidata->add_event(eventLoop, fd, (int) mask, oldmask) == -1) {
+    if (eventLoop->api->add_event(eventLoop, fd, (int) mask, oldmask) == -1) {
         if (is_new)
             ez_free(fe);
         return AE_ERR;
@@ -248,7 +254,8 @@ int ez_create_file_event(ez_event_loop_t *eventLoop, int fd, EVENT_MASK mask, ez
             fe->wfileProc = proc;
 
         if (clientData != NULL && fe->clientData != clientData) {
-            log_warn("file fd:%d add new mask  event's proc args not same!", fe->fd);
+            log_warn("file fd:%d add new mask  event's proc args not same!",
+                     fe->fd);
             fe->clientData = clientData;
         }
     }
@@ -257,13 +264,13 @@ int ez_create_file_event(ez_event_loop_t *eventLoop, int fd, EVENT_MASK mask, ez
 }
 
 void ez_delete_file_event(ez_event_loop_t *eventLoop, int fd, EVENT_MASK mask) {
-    if (fd >= eventLoop->setsize)
+    if (fd >= eventLoop->size)
         return;
     ez_file_event_t *fe = ez_fund_file_event(eventLoop, fd);
     if (fe == NULL || fe->mask == AE_NONE)
         return;
 
-    eventLoop->apidata->del_event(eventLoop, fd, (int) mask, fe->mask);
+    eventLoop->api->del_event(eventLoop, fd, (int) mask, fe->mask);
     // 取反留下其他的mask
     fe->mask = fe->mask & (~(int) mask);
     if (fe->mask == AE_NONE) {
@@ -284,7 +291,7 @@ static void insert_time_event_list(list_head_t *first, list_head_t *end, ez_time
             break;
         }
     }
-    list_add(&te->listNode, ti->prev); // add newNode at ti->prev after.
+    list_add(&te->listNode, ti->prev);  // add newNode at ti->prev after.
 }
 
 /**
@@ -292,7 +299,7 @@ static void insert_time_event_list(list_head_t *first, list_head_t *end, ez_time
  * milliseconds 启动时间
  */
 int64_t ez_create_time_event(ez_event_loop_t *eventLoop, int64_t period, ezTimeProc proc, void *clientData) {
-    int64_t id = eventLoop->timeNextId++;
+    int64_t id = eventLoop->time_id++;
     ez_time_event_t *te = ez_malloc(sizeof(*te));
     if (te == NULL)
         return AE_ERR;
@@ -304,7 +311,8 @@ int64_t ez_create_time_event(ez_event_loop_t *eventLoop, int64_t period, ezTimeP
     te->when_ms = mstime() + te->period;
     log_debug("create time event [id:%li, when_ms:%li].", id, te->when_ms);
 
-    insert_time_event_list(eventLoop->time_events.next, &eventLoop->time_events, te);
+    insert_time_event_list(eventLoop->time_events.next, &eventLoop->time_events,
+                           te);
     return id;
 }
 
@@ -329,14 +337,14 @@ void ez_run_event_loop(ez_event_loop_t *eventLoop) {
     if (!eventLoop)
         return;
 
-    if (eventLoop->apidata->before) {
-        eventLoop->apidata->before(eventLoop);
+    if (eventLoop->api->before) {
+        eventLoop->api->before(eventLoop);
     }
-    while (!(eventLoop->apidata->stop)) {
+    while (!(eventLoop->stop)) {
         ez_process_events(eventLoop, AE_ALL_EVENTS);
     }
-    if (eventLoop->apidata->after) {
-        eventLoop->apidata->after(eventLoop);
+    if (eventLoop->api->after) {
+        eventLoop->api->after(eventLoop);
     }
 }
 
@@ -356,11 +364,11 @@ static int process_time_events(ez_event_loop_t *eventLoop) {
      * processing events earlier is less dangerous than delaying them
      * indefinitely, and practice suggests it is. */
     time_t now = time(NULL);
-    if (now < eventLoop->lastTime) {
+    if (now < eventLoop->last_time) {
         // 时间被调整得小于了上次启发时间点，直接要求全部都启发一次.
         all_fired = 1;
     }
-    eventLoop->lastTime = now;
+    eventLoop->last_time = now;
 
     LIST_FOR(&(eventLoop->time_events), tmp) {
         te = cast_to_time_event(tmp);
@@ -369,12 +377,12 @@ static int process_time_events(ez_event_loop_t *eventLoop) {
         if (all_fired || now_ms >= te->when_ms) {
             list_del(tmp);
 
-            log_debug("call time event [id:%li]", te->id);
+            log_debug("call time [id:%li]", te->id);
             int ret_val = te->timeProc(eventLoop, te->id, te->clientData);
             processed++;
 
             if (ret_val <= AE_TIMER_END) {
-                log_debug("delete one time event [id:%li]", te->id);
+                log_debug("delete time [id:%li]", te->id);
                 ez_free(te);
             } else {
                 if (ret_val == AE_TIMER_NEXT)
@@ -397,7 +405,7 @@ static int process_time_events(ez_event_loop_t *eventLoop) {
         // 插入前先转到下一个指针[因为insert_list_head会对next.prev进行操作]
         re_put = re_put->next;
 
-        log_debug("reput time event [id:%li]", te->id);
+        log_debug("reinsert time [id:%li]", te->id);
         insert_time_event_list(eventLoop->time_events.next, &eventLoop->time_events, te);
     }
 
@@ -445,10 +453,10 @@ static int ez_process_events(ez_event_loop_t *eventLoop, int flags) {
             if (tvp < 0)
                 tvp = 100;
         } else {
-            tvp = -1; // wait for block
+            tvp = -1;  // wait for block
         }
 
-        numevents = eventLoop->apidata->run_poll(eventLoop, tvp);
+        numevents = eventLoop->api->do_poll(eventLoop, tvp);
         for (j = 0; j < numevents; j++) {
             int fd = eventLoop->fired[j].fd;
             int fired_mask = eventLoop->fired[j].mask;
@@ -463,6 +471,7 @@ static int ez_process_events(ez_event_loop_t *eventLoop, int flags) {
             processed++;
         }
     }
+
     /* Check time events */
     if (flags & AE_TIME_EVENTS)
         processed += process_time_events(eventLoop);

@@ -149,7 +149,7 @@ static void print_client_info(ez_rbtree_node_t *node) {
 }
 
 int server_clients(ez_event_loop_t *eventLoop, int64_t timeId, void *data) {
-    log_info("timeId:%ld ...", timeId);
+    log_info("time [id:%ld] ...", timeId);
     server_t *server = (server_t *)data;
     rbtree_foreach(&server->rb_clients, &print_client_info);
     return AE_TIMER_NEXT;
