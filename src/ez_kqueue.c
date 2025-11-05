@@ -8,45 +8,33 @@
 #include <errno.h>
 #include <string.h>
 
-static void ezApiBeforePoll(ez_event_loop_t* eventLoop)
-{
-}
-
-static void ezApiAfterPoll(ez_event_loop_t* eventLoop)
-{
-}
-
 typedef struct ezApiState {
     int kqfd;
-    struct kevent* events;
+    struct kevent *events;
 
     /* Events mask for merge read and write event.
      * To reduce memory consumption, we use 2 bits to store the mask
      * of an event, so that 1 byte will store the mask of 4 events. */
-    char* eventsMask;
+    char *eventsMask;
 } ezApiState;
 #define EVENT_MASK_MALLOC_SIZE(sz) (((sz) + 3) / 4)
 #define EVENT_MASK_OFFSET(fd) ((fd) % 4 * 2)
 #define EVENT_MASK_ENCODE(fd, mask) (((mask)&0x3) << EVENT_MASK_OFFSET(fd))
 
-static inline int getEventMask(const char* eventsMask, int fd)
-{
+static inline int getEventMask(const char *eventsMask, int fd) {
     return (eventsMask[fd / 4] >> EVENT_MASK_OFFSET(fd)) & 0x3;
 }
 
-static inline void addEventMask(char* eventsMask, int fd, int mask)
-{
+static inline void addEventMask(char *eventsMask, int fd, int mask) {
     eventsMask[fd / 4] |= EVENT_MASK_ENCODE(fd, mask);
 }
 
-static inline void resetEventMask(char* eventsMask, int fd)
-{
+static inline void resetEventMask(char *eventsMask, int fd) {
     eventsMask[fd / 4] &= ~EVENT_MASK_ENCODE(fd, 0x3);
 }
 
-static int ezApiCreate(ez_event_loop_t* eventLoop)
-{
-    ezApiState* state = ez_malloc(sizeof(ezApiState));
+static int api_kq_create(ez_event_loop_t *eventLoop) {
+    ezApiState *state = ez_malloc(sizeof(ezApiState));
 
     if (!state)
         return -1;
@@ -68,19 +56,17 @@ static int ezApiCreate(ez_event_loop_t* eventLoop)
     return 0;
 }
 
-static int ezApiResize(ez_event_loop_t* eventLoop, int setsize)
-{
-    ezApiState* state = eventLoop->apidata;
+//static int ezApiResize(ez_event_loop_t *eventLoop, int setsize) {
+//    ezApiState *state = eventLoop->apidata;
+//
+//    state->events = ez_realloc(state->events, sizeof(struct kevent) * setsize);
+//    state->eventsMask = ez_realloc(state->eventsMask, EVENT_MASK_MALLOC_SIZE(setsize));
+//    memset(state->eventsMask, 0, EVENT_MASK_MALLOC_SIZE(setsize));
+//    return 0;
+//}
 
-    state->events = ez_realloc(state->events, sizeof(struct kevent) * setsize);
-    state->eventsMask = ez_realloc(state->eventsMask, EVENT_MASK_MALLOC_SIZE(setsize));
-    memset(state->eventsMask, 0, EVENT_MASK_MALLOC_SIZE(setsize));
-    return 0;
-}
-
-static void ezApiDelete(ez_event_loop_t* eventLoop)
-{
-    ezApiState* state = eventLoop->apidata;
+static void api_kq_delete(ez_event_loop_t *eventLoop) {
+    ezApiState *state = eventLoop->apidata;
 
     close(state->kqfd);
     ez_free(state->events);
@@ -88,9 +74,8 @@ static void ezApiDelete(ez_event_loop_t* eventLoop)
     ez_free(state);
 }
 
-static int ezApiAddEvent(ez_event_loop_t* eventLoop, int fd, int mask, int oldmask)
-{
-    ezApiState* state = eventLoop->apidata;
+static int api_kq_add_event(ez_event_loop_t *eventLoop, int fd, int mask, int oldmask) {
+    ezApiState *state = eventLoop->apidata;
     struct kevent ke;
 
     if (mask & AE_READABLE) {
@@ -106,9 +91,8 @@ static int ezApiAddEvent(ez_event_loop_t* eventLoop, int fd, int mask, int oldma
     return 0;
 }
 
-static void ezApiDelEvent(ez_event_loop_t* eventLoop, int fd, int mask, int oldmask)
-{
-    ezApiState* state = eventLoop->apidata;
+static void api_kq_del_event(ez_event_loop_t *eventLoop, int fd, int mask, int oldmask) {
+    ezApiState *state = eventLoop->apidata;
     struct kevent ke;
 
     if (mask & AE_READABLE) {
@@ -121,9 +105,8 @@ static void ezApiDelEvent(ez_event_loop_t* eventLoop, int fd, int mask, int oldm
     }
 }
 
-static int ezApiPoll(ez_event_loop_t* eventLoop, int mstime)
-{
-    ezApiState* state = eventLoop->apidata;
+static int api_kq_poll(ez_event_loop_t *eventLoop, int mstime) {
+    ezApiState *state = eventLoop->apidata;
     int retval, numevents = 0;
 
     // timeout: 超时时间（毫秒）：
@@ -131,16 +114,14 @@ static int ezApiPoll(ez_event_loop_t* eventLoop, int mstime)
     //  0：立即返回，即使无事件
     // >0：等待指定时长后超时返回
     //
-    if (mstime >= 0 ) {
+    if (mstime >= 0) {
         struct timespec timeout;
         timeout.tv_sec = mstime / 1000;
         timeout.tv_nsec = (mstime % 1000) * 1000000;
-        retval = kevent(state->kqfd, NULL, 0, state->events, eventLoop->setsize,
-                        &timeout);
+        retval = kevent(state->kqfd, NULL, 0, state->events, eventLoop->setsize, &timeout);
     } else {
         // kevent timeout 传递NULL时，无限等待
-        retval = kevent(state->kqfd, NULL, 0, state->events, eventLoop->setsize,
-            NULL);
+        retval = kevent(state->kqfd, NULL, 0, state->events, eventLoop->setsize, NULL);
     }
 
     if (retval > 0) {
@@ -154,7 +135,7 @@ static int ezApiPoll(ez_event_loop_t* eventLoop, int mstime)
          * reads and writes. So we store the event's mask we've got and merge
          * the same fd events later. */
         for (j = 0; j < retval; j++) {
-            struct kevent* e = state->events + j;
+            struct kevent *e = state->events + j;
             int fd = e->ident;
             int mask = 0;
 
@@ -169,7 +150,7 @@ static int ezApiPoll(ez_event_loop_t* eventLoop, int mstime)
          * 0 so that events are not added again when the fd is encountered again. */
         numevents = 0;
         for (j = 0; j < retval; j++) {
-            struct kevent* e = state->events + j;
+            struct kevent *e = state->events + j;
             int fd = e->ident;
             int mask = getEventMask(state->eventsMask, fd);
 
@@ -187,7 +168,21 @@ static int ezApiPoll(ez_event_loop_t* eventLoop, int mstime)
 
     return numevents;
 }
-static void ezApiStop(ez_event_loop_t* eventLoop)
-{
+
+static void api_kq_stop(ez_event_loop_t *eventLoop) {
     eventLoop->stop = 1;
 }
+
+static ez_event_api_t module = {
+        .name = "kqueue",
+        .create = api_kq_create,
+        .delete = api_kq_delete,
+
+        .before = NULL,
+        .do_poll = api_kq_poll,
+        .after = NULL,
+        .stop_poll = api_kq_stop,
+
+        .add_event = api_kq_add_event,
+        .del_event = api_kq_del_event
+};
