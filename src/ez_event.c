@@ -336,7 +336,7 @@ void ez_delete_time_event(ez_event_loop_t *eventLoop, int64_t id) {
 void ez_run_event_loop(ez_event_loop_t *eventLoop) {
     if (!eventLoop)
         return;
-
+    eventLoop->stop = 0;
     if (eventLoop->api->before) {
         eventLoop->api->before(eventLoop);
     }
