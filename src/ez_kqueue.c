@@ -38,7 +38,7 @@ static int api_kq_create(ez_event_loop_t *eventLoop) {
 
     if (!state)
         return -1;
-    state->events = ez_malloc(sizeof(struct kevent) * eventLoop->setsize);
+    state->events = ez_malloc(sizeof(struct kevent) * eventLoop->size);
     if (!state->events) {
         ez_free(state);
         return -1;
@@ -50,8 +50,8 @@ static int api_kq_create(ez_event_loop_t *eventLoop) {
         return -1;
     }
     ez_net_set_closexec(state->kqfd);
-    state->eventsMask = ez_malloc(EVENT_MASK_MALLOC_SIZE(eventLoop->setsize));
-    memset(state->eventsMask, 0, EVENT_MASK_MALLOC_SIZE(eventLoop->setsize));
+    state->eventsMask = ez_malloc(EVENT_MASK_MALLOC_SIZE(eventLoop->size));
+    memset(state->eventsMask, 0, EVENT_MASK_MALLOC_SIZE(eventLoop->size));
     eventLoop->apidata = state;
     return 0;
 }
@@ -118,10 +118,10 @@ static int api_kq_poll(ez_event_loop_t *eventLoop, int mstime) {
         struct timespec timeout;
         timeout.tv_sec = mstime / 1000;
         timeout.tv_nsec = (mstime % 1000) * 1000000;
-        retval = kevent(state->kqfd, NULL, 0, state->events, eventLoop->setsize, &timeout);
+        retval = kevent(state->kqfd, NULL, 0, state->events, eventLoop->size, &timeout);
     } else {
         // kevent timeout 传递NULL时，无限等待
-        retval = kevent(state->kqfd, NULL, 0, state->events, eventLoop->setsize, NULL);
+        retval = kevent(state->kqfd, NULL, 0, state->events, eventLoop->size, NULL);
     }
 
     if (retval > 0) {
