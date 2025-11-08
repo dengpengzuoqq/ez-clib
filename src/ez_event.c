@@ -82,7 +82,7 @@ struct ez_event_loop_s {
     ez_fired_event_t *fired; /* Fired events */
 };
 
-#if defined(__linux__)
+#if defined(__linux__) || defined(linux)
 #include "ez_epoll.c"
 #elif defined(__APPLE__) || defined(__FreeBSD__)
 #include "ez_kqueue.c"

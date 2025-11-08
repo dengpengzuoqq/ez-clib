@@ -11,7 +11,7 @@ typedef struct ez_epoll_state_s {
 
 #define CMD_STOP 0xfeef
 
-static void _do_eventfd_cmd(ez_event_loop_t *eventLoop) {
+static void do_eventfd_cmd(ez_event_loop_t *eventLoop) {
     eventfd_t cmd = 0;
     ez_epoll_state *state = eventLoop->apidata;
 
@@ -111,12 +111,12 @@ void api_epoll_stop(ez_event_loop_t *eventLoop) {
     log_debug("epool_evfd:%d cmd:%d, r:%d", state->evfd, CMD_STOP, r);
 }
 
-void api_epoll_before_poll(ez_event_loop_t *eventLoop) {
+void api_epoll_before(ez_event_loop_t *eventLoop) {
     ez_epoll_state *state = eventLoop->apidata;
     api_epoll_add_event(eventLoop, state->evfd, AE_READABLE, AE_NONE);
 }
 
-void api_epoll_after_poll(ez_event_loop_t *eventLoop) {
+void api_epoll_after(ez_event_loop_t *eventLoop) {
     ez_epoll_state *state = eventLoop->apidata;
     api_epoll_del_event(eventLoop, state->evfd, AE_READABLE, AE_READABLE);
 }
@@ -145,7 +145,7 @@ int api_epoll_poll(ez_event_loop_t *eventLoop, int timeout) {
 
             // 优先处理 evfd 的事件
             if (e->data.fd == state->evfd) {
-                _do_eventfd_cmd(eventLoop);
+                do_eventfd_cmd(eventLoop);
                 continue;
             }
 
@@ -182,9 +182,9 @@ static ez_event_api_t module = {
         .create = api_epoll_create,
         .delete = api_epoll_delete,
 
-        .before = api_epoll_before_poll,
+        .before = api_epoll_before,
         .do_poll = api_epoll_poll,
-        .after = api_epoll_after_poll,
+        .after = api_epoll_after,
         .stop_poll = api_epoll_stop,
 
         .add_event = api_epoll_add_event,
