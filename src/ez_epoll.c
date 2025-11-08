@@ -16,9 +16,8 @@ static void _do_eventfd_cmd(ez_event_loop_t *eventLoop) {
     ez_epoll_state *state = eventLoop->apidata;
 
     int r = eventfd_read(state->evfd, &cmd);
-    log_debug("epool_evfd:%d cmd:%d, r:%d", state->evfd, cmd, r);
-
     if (cmd == CMD_STOP) {
+        log_info("epool_evfd: %d stop eventLoop!", state->evfd);
         eventLoop->stop = 1;
     }
 }
@@ -136,12 +135,18 @@ int api_epoll_poll(ez_event_loop_t *eventLoop, int timeout) {
     } while (retval == -1 && ((err = errno) == EINTR));
 
     if (retval > 0) {
-        int j, i;
 
-        numevents = retval;
-        i = 0;
-        for (j = 0; j < retval; j++) {
+        numevents = 0;
+
+        for (int j = 0; j < retval; j++) {
             struct epoll_event *e = state->events + j;
+
+            // 优先处理 evfd 的事件
+            if (e->data.fd == state->evfd) {
+                _do_eventfd_cmd(eventLoop);
+                continue;
+            }
+
             int what = e->events;
 
             /* nginx 处理方式 */
@@ -153,10 +158,6 @@ int api_epoll_poll(ez_event_loop_t *eventLoop, int timeout) {
                  */
                 what |= EPOLLIN | EPOLLOUT;
             }
-            /* libevent 处理方式 */
-            // if (what & (EPOLLERR|EPOLLHUP)) {
-            //      mask = AE_READABLE | AE_WRITABLE;
-            //}
 
             int mask = 0;
             if (what & EPOLLIN)
@@ -164,19 +165,11 @@ int api_epoll_poll(ez_event_loop_t *eventLoop, int timeout) {
             if (what & EPOLLOUT)
                 mask |= AE_WRITABLE;
 
-            if (!mask)
-                continue;
-
-            // 优先处理 evfd 的事件
-            if (e->data.fd == state->evfd) {
-                _do_eventfd_cmd(eventLoop);
-                --numevents; // 却掉eventfd数.
-                continue;
+            if (mask) {
+                eventLoop->fired[numevents].fd = e->data.fd;
+                eventLoop->fired[numevents].mask = mask;
+                ++numevents;
             }
-
-            eventLoop->fired[i].fd = e->data.fd;
-            eventLoop->fired[i].mask = mask;
-            ++i;
         }
     }
     return numevents;

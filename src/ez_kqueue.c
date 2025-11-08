@@ -8,33 +8,22 @@
 #include <errno.h>
 #include <string.h>
 
-typedef struct ezApiState {
+#define NOTIFY_IDENT 0
+
+typedef struct ez_kq_api_state_s {
     int kqfd;
+    int evid;
     struct kevent *events;
+} ez_kq_api_state;
 
-    /* Events mask for merge read and write event.
-     * To reduce memory consumption, we use 2 bits to store the mask
-     * of an event, so that 1 byte will store the mask of 4 events. */
-    char *eventsMask;
-} ezApiState;
-#define EVENT_MASK_MALLOC_SIZE(sz) (((sz) + 3) / 4)
-#define EVENT_MASK_OFFSET(fd) ((fd) % 4 * 2)
-#define EVENT_MASK_ENCODE(fd, mask) (((mask)&0x3) << EVENT_MASK_OFFSET(fd))
-
-static inline int getEventMask(const char *eventsMask, int fd) {
-    return (eventsMask[fd / 4] >> EVENT_MASK_OFFSET(fd)) & 0x3;
-}
-
-static inline void addEventMask(char *eventsMask, int fd, int mask) {
-    eventsMask[fd / 4] |= EVENT_MASK_ENCODE(fd, mask);
-}
-
-static inline void resetEventMask(char *eventsMask, int fd) {
-    eventsMask[fd / 4] &= ~EVENT_MASK_ENCODE(fd, 0x3);
+static inline void do_event_cmd(ez_event_loop_t *eventLoop) {
+    ez_kq_api_state *state = eventLoop->apidata;
+    log_info("evid: %d stop eventLoop!", state->evid);
+    eventLoop->stop = 1;
 }
 
 static int api_kq_create(ez_event_loop_t *eventLoop) {
-    ezApiState *state = ez_malloc(sizeof(ezApiState));
+    ez_kq_api_state *state = ez_malloc(sizeof(ez_kq_api_state));
 
     if (!state)
         return -1;
@@ -50,32 +39,21 @@ static int api_kq_create(ez_event_loop_t *eventLoop) {
         return -1;
     }
     ez_net_set_closexec(state->kqfd);
-    state->eventsMask = ez_malloc(EVENT_MASK_MALLOC_SIZE(eventLoop->size));
-    memset(state->eventsMask, 0, EVENT_MASK_MALLOC_SIZE(eventLoop->size));
+    state->evid = NOTIFY_IDENT;
     eventLoop->apidata = state;
     return 0;
 }
 
-//static int ezApiResize(ez_event_loop_t *eventLoop, int setsize) {
-//    ezApiState *state = eventLoop->apidata;
-//
-//    state->events = ez_realloc(state->events, sizeof(struct kevent) * setsize);
-//    state->eventsMask = ez_realloc(state->eventsMask, EVENT_MASK_MALLOC_SIZE(setsize));
-//    memset(state->eventsMask, 0, EVENT_MASK_MALLOC_SIZE(setsize));
-//    return 0;
-//}
-
 static void api_kq_delete(ez_event_loop_t *eventLoop) {
-    ezApiState *state = eventLoop->apidata;
+    ez_kq_api_state *state = eventLoop->apidata;
 
     close(state->kqfd);
     ez_free(state->events);
-    ez_free(state->eventsMask);
     ez_free(state);
 }
 
 static int api_kq_add_event(ez_event_loop_t *eventLoop, int fd, int mask, int oldmask) {
-    ezApiState *state = eventLoop->apidata;
+    ez_kq_api_state *state = eventLoop->apidata;
     struct kevent ke;
 
     if (mask & AE_READABLE) {
@@ -92,8 +70,9 @@ static int api_kq_add_event(ez_event_loop_t *eventLoop, int fd, int mask, int ol
 }
 
 static void api_kq_del_event(ez_event_loop_t *eventLoop, int fd, int mask, int oldmask) {
-    ezApiState *state = eventLoop->apidata;
+    ez_kq_api_state *state = eventLoop->apidata;
     struct kevent ke;
+    memset(&ke, 0, sizeof(ke));
 
     if (mask & AE_READABLE) {
         EV_SET(&ke, fd, EVFILT_READ, EV_DELETE, 0, 0, NULL);
@@ -105,8 +84,28 @@ static void api_kq_del_event(ez_event_loop_t *eventLoop, int fd, int mask, int o
     }
 }
 
+static void api_kq_before(ez_event_loop_t *eventLoop) {
+    ez_kq_api_state *state = eventLoop->apidata;
+
+    struct kevent kev;
+    memset(&kev, 0, sizeof(kev));
+    kev.ident = state->evid;
+    kev.filter = EVFILT_USER;
+    kev.flags = EV_ADD | EV_CLEAR;
+
+    if (kevent(state->kqfd, &kev, 1, NULL, 0, NULL) == -1) {
+        log_warn("evid: %d EVFILT_USER failed!", state->evid);
+    } else {
+        log_info("evid: %d EVFILT_USER success!", state->evid);
+    }
+}
+
+static void api_kq_after(ez_event_loop_t *eventLoop) {
+
+}
+
 static int api_kq_poll(ez_event_loop_t *eventLoop, int mstime) {
-    ezApiState *state = eventLoop->apidata;
+    ez_kq_api_state *state = eventLoop->apidata;
     int retval, numevents = 0;
 
     // timeout: 超时时间（毫秒）：
@@ -127,37 +126,27 @@ static int api_kq_poll(ez_event_loop_t *eventLoop, int mstime) {
     if (retval > 0) {
         int j;
 
-        /* Normally we execute the read event first and then the write event.
-         * When the barrier is set, we will do it reverse.
-         *
-         * However, under kqueue, read and write events would be separate
-         * events, which would make it impossible to control the order of
-         * reads and writes. So we store the event's mask we've got and merge
-         * the same fd events later. */
+        numevents = 0;
+
         for (j = 0; j < retval; j++) {
             struct kevent *e = state->events + j;
-            int fd = e->ident;
+
+            // 优先处理 evfd 的事件
+            if (e->ident == state->evid) {
+                do_event_cmd(eventLoop);
+                continue;
+            }
+
             int mask = 0;
 
             if (e->filter == EVFILT_READ)
-                mask = AE_READABLE;
+                mask |= AE_READABLE;
             else if (e->filter == EVFILT_WRITE)
-                mask = AE_WRITABLE;
-            addEventMask(state->eventsMask, fd, mask);
-        }
-
-        /* Re-traversal to merge read and write events, and set the fd's mask to
-         * 0 so that events are not added again when the fd is encountered again. */
-        numevents = 0;
-        for (j = 0; j < retval; j++) {
-            struct kevent *e = state->events + j;
-            int fd = e->ident;
-            int mask = getEventMask(state->eventsMask, fd);
+                mask |= AE_WRITABLE;
 
             if (mask) {
-                eventLoop->fired[numevents].fd = fd;
+                eventLoop->fired[numevents].fd = e->ident;
                 eventLoop->fired[numevents].mask = mask;
-                resetEventMask(state->eventsMask, fd);
                 numevents++;
             }
         }
@@ -170,7 +159,20 @@ static int api_kq_poll(ez_event_loop_t *eventLoop, int mstime) {
 }
 
 static void api_kq_stop(ez_event_loop_t *eventLoop) {
-    eventLoop->stop = 1;
+    ez_kq_api_state *state = eventLoop->apidata;
+
+    struct kevent kev;
+    memset(&kev, 0, sizeof(kev));
+    kev.ident = state->evid;
+    kev.filter = EVFILT_USER;
+    kev.fflags = NOTE_TRIGGER;
+
+    if (kevent(state->kqfd, &kev, 1, NULL, 0, NULL) == -1) {
+        log_warn("evid: %d NOTE_TRIGGER failed , force stop eventLoop !", state->evid);
+        eventLoop->stop = 1;
+    } else {
+        log_info("evid: %d NOTE_TRIGGER success!", state->evid);
+    }
 }
 
 static ez_event_api_t module = {
@@ -178,9 +180,9 @@ static ez_event_api_t module = {
         .create = api_kq_create,
         .delete = api_kq_delete,
 
-        .before = NULL,
+        .before = api_kq_before,
         .do_poll = api_kq_poll,
-        .after = NULL,
+        .after = api_kq_after,
         .stop_poll = api_kq_stop,
 
         .add_event = api_kq_add_event,
