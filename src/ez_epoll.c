@@ -16,6 +16,8 @@ static void _do_eventfd_cmd(ez_event_loop_t *eventLoop) {
     ez_epoll_state *state = eventLoop->apidata;
 
     int r = eventfd_read(state->evfd, &cmd);
+    log_debug("epool_evfd: %d read event: %d, result:%d", state->evfd, cmd, r);
+
     if (cmd == CMD_STOP) {
         log_info("epool_evfd: %d stop eventLoop!", state->evfd);
         eventLoop->stop = 1;
