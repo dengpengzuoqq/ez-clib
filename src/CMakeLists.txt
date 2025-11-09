@@ -1,7 +1,7 @@
-set(CMAKE_C_STANDARD 11)
-set(CMAKE_C_FLAGS "-Wall -std=gnu11")
+set(CMAKE_C_FLAGS "-mavx2")
 
-add_definitions(-D_GNU_SOURCES -DUSE_JEMALLOC)
+#add_definitions(-D_GNU_SOURCES)
+#add_definitions(-D_GNU_SOURCES -DUSE_JEMALLOC)
 
 include_directories(
         ${CMAKE_CURRENT_SOURCE_DIR}/src

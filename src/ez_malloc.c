@@ -1,3 +1,4 @@
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -21,17 +22,26 @@
 #include "ez_macro.h"
 #include "ez_malloc.h"
 
-static volatile uint64_t used_memory = 0;
+#ifdef MALLOC_USEDMEM
+    static volatile uint64_t used_memory = 0;
 
-#define update_zmalloc_stat_alloc(__n)           \
-    do {                                         \
-        ATOM_INC_N(&used_memory, EZ_ALIGN(__n)); \
-    } while (0)
+    #define update_zmalloc_stat_alloc(__n)           \
+        do {                                         \
+            ATOM_INC_N(&used_memory, EZ_ALIGN(__n)); \
+        } while (0)
 
-#define update_zmalloc_stat_free(__n)            \
-    do {                                         \
-        ATOM_DEC_N(&used_memory, EZ_ALIGN(__n)); \
-    } while (0)
+    #define update_zmalloc_stat_free(__n)            \
+        do {                                         \
+            ATOM_DEC_N(&used_memory, EZ_ALIGN(__n)); \
+        } while (0)
+
+#else /* no_mem_states */
+
+#define update_zmalloc_stat_alloc(__n)
+
+#define update_zmalloc_stat_free(__n)
+
+#endif
 
 static void zmalloc_default_oom(size_t size)
 {
@@ -95,7 +105,11 @@ static void zfree(void* ptr)
 
 size_t ez_malloc_used_memory(void)
 {
+#ifdef MALLOC_USEDMEM
     uint64_t um = used_memory;
+#else
+    uint64_t um = 0;
+#endif
     return (size_t)um;
 }
 

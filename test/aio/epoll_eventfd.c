@@ -54,7 +54,7 @@ void io_set_eventfd(struct iocb *iocb, int eventfd)
     //
     // 可选IOCB_FLAG_RESFD标记，表示异步请求处理完成时使用eventfd进行
     // aio 会将本次提交的aio操作，实际完成的数量写到eventfd头
-    
+
     #define IOCB_FLAG_RESFD		(1 << 0)
     iocb->u.c.flags |= IOCB_FLAG_RESFD;
     iocb->u.c.resfd = eventfd;
@@ -99,7 +99,7 @@ int main(int argc, char *argv[]) {
         return 2;
     }
 
-    fd = open(TEST_FILE, O_RDWR | O_CREAT | O_DIRECT, 0644);
+    fd = open(TEST_FILE, O_RDWR | O_CREAT | O_DIRECTORY, 0644);
     if (fd == -1) {
         perror("open");
         return 3;
