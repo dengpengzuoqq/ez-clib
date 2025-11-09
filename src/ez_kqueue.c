@@ -94,14 +94,26 @@ static void api_kq_before(ez_event_loop_t *eventLoop) {
     kev.flags = EV_ADD | EV_CLEAR;
 
     if (kevent(state->kqfd, &kev, 1, NULL, 0, NULL) == -1) {
-        log_warn("evid: %d EVFILT_USER failed!", state->evid);
+        log_warn("evid: %d EVFILT_USER ADD failed!", state->evid);
     } else {
-        log_info("evid: %d EVFILT_USER success!", state->evid);
+        log_info("evid: %d EVFILT_USER ADD success!", state->evid);
     }
 }
 
 static void api_kq_after(ez_event_loop_t *eventLoop) {
+    ez_kq_api_state *state = eventLoop->apidata;
 
+    struct kevent kev;
+    memset(&kev, 0, sizeof(kev));
+    kev.ident = state->evid;
+    kev.filter = EVFILT_USER;
+    kev.flags = EV_DELETE;
+
+    if (kevent(state->kqfd, &kev, 1, NULL, 0, NULL) == -1) {
+        log_warn("evid: %d EVFILT_USER DELTE failed!", state->evid);
+    } else {
+        log_info("evid: %d EVFILT_USER DELETE success!", state->evid);
+    }
 }
 
 static int api_kq_poll(ez_event_loop_t *eventLoop, int mstime) {
