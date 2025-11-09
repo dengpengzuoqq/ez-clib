@@ -414,11 +414,11 @@ int ez_net_set_closexec(int fd)
     /* Set the socket non-blocking.
      * Note that fcntl(2) for F_GETFL and F_SETFL can't be
      * interrupted by a signal. */
-    if ((flags = fcntl(fd, F_GETFL)) == -1) {
+    if ((flags = fcntl(fd, F_GETFD)) == -1) {
         log_error("fcntl(F_GETFL): %s", strerror(errno));
         return ANET_ERR;
     }
-    if (fcntl(fd, F_SETFL, flags | FD_CLOEXEC) == -1) {
+    if (fcntl(fd, F_SETFD, flags | FD_CLOEXEC) == -1) {
         log_error("fcntl(F_SETFL,FD_CLOEXEC): %s", strerror(errno));
         return ANET_ERR;
     }
