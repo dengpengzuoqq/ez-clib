@@ -76,8 +76,8 @@ struct ez_event_loop_s {
     ez_rbtree_node_t rbnode_sentinel; /* rbtree sentinel node */
     ez_rbtree_node_t *free_events; /* free rbtree node linked list (node->parent) */
 
-    time_t last_time;  /* Used to detect system clock skew */
-    int64_t time_id;
+    time_t last_time;        /* Used to detect system clock skew */
+    int64_t time_id;         /* time_id */
     list_head_t time_events; /* 按照时间长短和ID进行比较放入的队列 */
     ez_fired_event_t *fired; /* Fired events */
 };
@@ -136,17 +136,19 @@ ez_event_loop_t *ez_create_event_loop(int setsize) {
 
     eventLoop->size = setsize;
     eventLoop->last_time = time(NULL);
-    eventLoop->time_id = 0;
+    eventLoop->time_id = 1;
     eventLoop->stop = 0;
 
     eventLoop->api = &module;
     eventLoop->apidata = NULL;
 
+    log_info("create event loop module [%s]...", eventLoop->api->name);
+
     if (eventLoop->api->create(eventLoop) != AE_OK)
         goto err;
 
     return eventLoop;
-    err:
+err:
     if (eventLoop) {
         ez_free(eventLoop->fired);
         ez_free(eventLoop);
