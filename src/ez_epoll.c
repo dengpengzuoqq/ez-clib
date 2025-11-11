@@ -6,7 +6,7 @@
 typedef struct ez_epoll_state_s {
     int epfd;
     int evfd;
-    struct epoll_event *events;
+    struct epoll_event events[0];
 } ez_epoll_state;
 
 #define CMD_STOP 0xfeef
@@ -25,25 +25,19 @@ static void do_eventfd_cmd(ez_event_loop_t *eventLoop) {
 }
 
 int api_epoll_create(ez_event_loop_t *eventLoop) {
-    ez_epoll_state *state = (ez_epoll_state *) ez_malloc(sizeof(ez_epoll_state));
+    ez_epoll_state *state = (ez_epoll_state *) ez_malloc( sizeof(ez_epoll_state) + sizeof(struct epoll_event) * eventLoop->size);
 
     if (!state)
         return AE_ERR;
-    state->events = (struct epoll_event *) ez_malloc(sizeof(struct epoll_event) * eventLoop->size);
-    if (!state->events) {
-        ez_free(state);
-        return AE_ERR;
-    }
+
     state->epfd = epoll_create1(EPOLL_CLOEXEC); /* 1024 is just a hint for the kernel */
     if (state->epfd == -1) {
-        ez_free(state->events);
         ez_free(state);
         return AE_ERR;
     }
 
     state->evfd = eventfd(0, EFD_NONBLOCK | EFD_CLOEXEC);
     if (state->evfd == -1) {
-        ez_free(state->events);
         ez_free(state);
         return AE_ERR;
     }
@@ -58,7 +52,6 @@ void api_epoll_delete(ez_event_loop_t *eventLoop) {
     close(state->epfd);
     close(state->evfd);
 
-    ez_free(state->events);
     ez_free(state);
 
     eventLoop->apidata = NULL;
@@ -141,7 +134,7 @@ int api_epoll_poll(ez_event_loop_t *eventLoop, int timeout) {
         numevents = 0;
 
         for (int j = 0; j < retval; j++) {
-            struct epoll_event *e = state->events + j;
+            struct epoll_event *e = &state->events[j];
 
             // 优先处理 evfd 的事件
             if (e->data.fd == state->evfd) {

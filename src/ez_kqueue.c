@@ -13,7 +13,7 @@
 typedef struct ez_kq_api_state_s {
     int kqfd;
     int evid;
-    struct kevent *events;
+    struct kevent events[0];
 } ez_kq_api_state;
 
 static inline void do_event_cmd(ez_event_loop_t *eventLoop) {
@@ -23,18 +23,13 @@ static inline void do_event_cmd(ez_event_loop_t *eventLoop) {
 }
 
 static int api_kq_create(ez_event_loop_t *eventLoop) {
-    ez_kq_api_state *state = ez_malloc(sizeof(ez_kq_api_state));
+    ez_kq_api_state *state = ez_malloc(sizeof(ez_kq_api_state) + sizeof(struct kevent) * eventLoop->size);
 
     if (!state)
         return -1;
-    state->events = ez_malloc(sizeof(struct kevent) * eventLoop->size);
-    if (!state->events) {
-        ez_free(state);
-        return -1;
-    }
+
     state->kqfd = kqueue();
     if (state->kqfd == -1) {
-        ez_free(state->events);
         ez_free(state);
         return -1;
     }
@@ -48,7 +43,6 @@ static void api_kq_delete(ez_event_loop_t *eventLoop) {
     ez_kq_api_state *state = eventLoop->apidata;
 
     close(state->kqfd);
-    ez_free(state->events);
     ez_free(state);
 }
 
