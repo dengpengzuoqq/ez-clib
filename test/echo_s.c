@@ -155,6 +155,17 @@ int server_clients(ez_event_loop_t *eventLoop, int64_t timeId, void *data) {
     return AE_TIMER_NEXT;
 }
 
+static void close_client(ez_rbtree_node_t *node) {
+    client_t *c = EZ_CONTAINER_OF(node, client_t, rbnode);
+    log_info("client [%d] close.", c->fd);
+    ez_net_close_socket(c->fd);
+}
+
+void ez_close_all_clients(server_t *svr) {
+    log_info("close all clients ...");
+    rbtree_foreach(&svr->rb_clients, &close_client);
+}
+
 void run_echo_server(server_t *svr) {
     log_info("server %d bind %s:%d wait client ...", svr->fd, svr->addr, svr->port);
     int64_t timeid = ez_create_time_event(svr->ez_loop, 10 * 1000L, &server_clients, svr);
@@ -164,6 +175,7 @@ void run_echo_server(server_t *svr) {
 
     ez_delete_file_event(svr->ez_loop, svr->fd, AE_READABLE);
     ez_delete_time_event(svr->ez_loop, timeid);
+    ez_close_all_clients(svr);
 }
 
 server_t *server = NULL;
