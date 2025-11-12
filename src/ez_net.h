@@ -35,8 +35,10 @@ int ez_net_unix_connect(const char* path);
 int ez_net_unix_connect_non_block(const char* path);
 
 int ez_net_tcp_connect(const char* addr, int port);
-
 int ez_net_tcp_connect_non_block(const char* addr, int port);
+
+int ez_net_tcp6_connect(const char* addr, int port);
+int ez_net_tcp6_connect_non_block(const char* addr, int port);
 
 /* NonBlock net_read & net_write
    @return ANET_EAGAIN:(非阻塞模式)读写已经执行, 读写字节数在nbytes

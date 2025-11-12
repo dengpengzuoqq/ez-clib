@@ -93,7 +93,7 @@ void accept_handler(ez_event_loop_t *eventLoop, int s, void *data, int mask) {
     server_t *server = (server_t *)data;
     EZ_NOTUSED(mask);
 
-    int c = ez_net_unix_accept(server->fd);
+    int c = ez_net_tcp_accept(server->fd);
     if (c < ANET_OK) {
         return;
     }
