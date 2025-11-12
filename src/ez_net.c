@@ -310,7 +310,7 @@ int ez_net_unix_connect_non_block(const char* path)
     return ez_net_unix_connect_ex(path, ANET_CONNECT_NONBLOCK);
 }
 
-static int ez_net_tcp_connect_ex(const char* addr, int port, int af, int flags)
+static int _ez_net_tcp_connect_ex(const char* addr, int port, int af, int flags)
 {
     int s = ANET_ERR, rv;
     char portstr[6]; /* strlen("65535") + 1; */
@@ -376,22 +376,22 @@ end:
 
 int ez_net_tcp_connect(const char* addr, int port)
 {
-    return ez_net_tcp_connect_ex(addr, port, AF_INET, ANET_CONNECT_NONE);
+    return _ez_net_tcp_connect_ex(addr, port, AF_INET, ANET_CONNECT_NONE);
 }
 
 int ez_net_tcp6_connect(const char* addr, int port)
 {
-    return ez_net_tcp_connect_ex(addr, port, AF_INET6, ANET_CONNECT_NONE);
+    return _ez_net_tcp_connect_ex(addr, port, AF_INET6, ANET_CONNECT_NONE);
 }
 
 int ez_net_tcp_connect_non_block(const char* addr, int port)
 {
-    return ez_net_tcp_connect_ex(addr, port, AF_INET, ANET_CONNECT_NONBLOCK);
+    return _ez_net_tcp_connect_ex(addr, port, AF_INET, ANET_CONNECT_NONBLOCK);
 }
 
 int ez_net_tcp6_connect_non_block(const char* addr, int port)
 {
-    return ez_net_tcp_connect_ex(addr, port, AF_INET6, ANET_CONNECT_NONBLOCK);
+    return _ez_net_tcp_connect_ex(addr, port, AF_INET6, ANET_CONNECT_NONBLOCK);
 }
 
 /* socket option */
