@@ -169,7 +169,7 @@ int ez_net_tcp6_server(int port, char* bindaddr, int backlog)
     return _ez_net_tcp_server(port, bindaddr, AF_INET6, backlog);
 }
 
-static int ez_net_tcp_generic_accept(int s, struct sockaddr* sa, socklen_t* len)
+static int _ez_net_generic_accept(int s, struct sockaddr* sa, socklen_t* len)
 {
     int fd;
     int ezerrno;
@@ -213,7 +213,7 @@ int ez_net_unix_accept(int s)
     struct sockaddr_un sa;
 
     socklen_t salen = sizeof(sa);
-    fd = ez_net_tcp_generic_accept(s, (struct sockaddr*)&sa, &salen);
+    fd = _ez_net_generic_accept(s, (struct sockaddr *) &sa, &salen);
 
     if (fd < ANET_OK) // accept error.
         return ANET_ERR;
@@ -231,7 +231,7 @@ int ez_net_tcp_accept2(int s, char* ip, size_t ip_len, int* port)
     int fd;
     struct sockaddr_storage sa;
     socklen_t salen = sizeof(sa);
-    fd = ez_net_tcp_generic_accept(s, (struct sockaddr*)&sa, &salen);
+    fd = _ez_net_generic_accept(s, (struct sockaddr *) &sa, &salen);
 
     if (fd < ANET_OK) // accept error.
         return fd;

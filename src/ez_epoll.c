@@ -16,10 +16,10 @@ static void do_eventfd_cmd(ez_event_loop_t *eventLoop) {
     ez_epoll_state *state = eventLoop->apidata;
 
     int r = eventfd_read(state->evfd, &cmd);
-    log_debug("epool_evfd: %d read event: %d, result:%d", state->evfd, cmd, r);
+    log_debug("epool_evfd:%d read cmd:0x%0x, result:%d", state->evfd, cmd, r);
 
     if (cmd == CMD_STOP) {
-        log_info("epool_evfd: %d stop eventLoop!", state->evfd);
+        log_info("epool_evfd:%d stop eventLoop!", state->evfd);
         eventLoop->stop = 1;
     }
 }
@@ -101,7 +101,7 @@ void api_epoll_del_event(ez_event_loop_t *eventLoop, int fd, int delmask, int ol
 void api_epoll_stop(ez_event_loop_t *eventLoop) {
     ez_epoll_state *state = eventLoop->apidata;
     int r = eventfd_write(state->evfd, CMD_STOP);
-    log_debug("epool_evfd:%d cmd:%d, r:%d", state->evfd, CMD_STOP, r);
+    log_debug("epool_evfd:%d cmd:0x%0x, r:%d", state->evfd, CMD_STOP, r);
 }
 
 void api_epoll_before(ez_event_loop_t *eventLoop) {

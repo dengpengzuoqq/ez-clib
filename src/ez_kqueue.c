@@ -104,7 +104,7 @@ static void api_kq_after(ez_event_loop_t *eventLoop) {
     kev.flags = EV_DELETE;
 
     if (kevent(state->kqfd, &kev, 1, NULL, 0, NULL) == -1) {
-        log_warn("evid: %d EVFILT_USER DELTE failed!", state->evid);
+        log_warn("evid: %d EVFILT_USER DELETE failed!", state->evid);
     } else {
         log_info("evid: %d EVFILT_USER DELETE success!", state->evid);
     }
