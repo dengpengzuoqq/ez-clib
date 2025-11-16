@@ -49,6 +49,7 @@ static void api_kq_delete(ez_event_loop_t *eventLoop) {
 static int api_kq_add_event(ez_event_loop_t *eventLoop, int fd, int mask, int oldmask) {
     ez_kq_api_state *state = eventLoop->apidata;
     struct kevent ke;
+    memset(&ke, 0, sizeof(ke));
 
     if (mask & AE_READABLE) {
         EV_SET(&ke, fd, EVFILT_READ, EV_ADD, 0, 0, NULL);
@@ -83,6 +84,7 @@ static void api_kq_before(ez_event_loop_t *eventLoop) {
 
     struct kevent kev;
     memset(&kev, 0, sizeof(kev));
+
     kev.ident = state->evid;
     kev.filter = EVFILT_USER;
     kev.flags = EV_ADD | EV_CLEAR;
@@ -99,6 +101,7 @@ static void api_kq_after(ez_event_loop_t *eventLoop) {
 
     struct kevent kev;
     memset(&kev, 0, sizeof(kev));
+
     kev.ident = state->evid;
     kev.filter = EVFILT_USER;
     kev.flags = EV_DELETE;
@@ -169,6 +172,7 @@ static void api_kq_stop(ez_event_loop_t *eventLoop) {
 
     struct kevent kev;
     memset(&kev, 0, sizeof(kev));
+
     kev.ident = state->evid;
     kev.filter = EVFILT_USER;
     kev.fflags = NOTE_TRIGGER;

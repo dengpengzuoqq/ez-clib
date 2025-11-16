@@ -2,6 +2,8 @@ cmake_minimum_required(VERSION 3.10)
 project(ez_cutil)
 
 set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS ON)
 
 set(CMAKE_VERBOSE_MAKEFILE off)
 set(CMAKE_C_COMPILER clang)

@@ -60,6 +60,8 @@ void api_epoll_delete(ez_event_loop_t *eventLoop) {
 int api_epoll_add_event(ez_event_loop_t *eventLoop, int fd, int mask, int oldmask) {
     ez_epoll_state *state = eventLoop->apidata;
     struct epoll_event ee;
+    memset(&ee, 0, sizeof(ee));
+
     /* If the fd was already monitored for some event, we need a MOD
      * operation. Otherwise we need an ADD operation. */
     int op = (oldmask == AE_NONE) ? EPOLL_CTL_ADD : EPOLL_CTL_MOD;
@@ -80,6 +82,8 @@ int api_epoll_add_event(ez_event_loop_t *eventLoop, int fd, int mask, int oldmas
 void api_epoll_del_event(ez_event_loop_t *eventLoop, int fd, int delmask, int oldmask) {
     ez_epoll_state *state = eventLoop->apidata;
     struct epoll_event ee;
+    memset(&ee, 0, sizeof(ee));
+
     int mask = oldmask & (~delmask);
 
     ee.events = 0;

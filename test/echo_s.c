@@ -101,7 +101,7 @@ void accept_handler(ez_event_loop_t *eventLoop, int s, void *data, int mask) {
 
     ez_net_set_non_block(c);
     ez_net_tcp_enable_nodelay(c);
-    ez_net_tcp_keepalive(c, 300);
+    ez_net_tcp_keepalive(c, 60);
 
     client_t *client = ez_malloc(sizeof(client_t));
     client->fd = c;

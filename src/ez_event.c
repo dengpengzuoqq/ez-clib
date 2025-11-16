@@ -74,7 +74,6 @@ struct ez_event_loop_s {
     int count;              /* add file | time event count */
     ez_rbtree_t rbtree_events; /* rbtree file events */
     ez_rbtree_node_t rbnode_sentinel; /* rbtree sentinel node */
-    ez_rbtree_node_t *free_events; /* free rbtree node linked list (node->parent) */
 
     time_t last_time;        /* Used to detect system clock skew */
     int64_t time_id;         /* time_id */
@@ -91,13 +90,6 @@ struct ez_event_loop_s {
 #endif
 
 static ez_file_event_t *ez_fund_file_event(ez_event_loop_t *eventLoop, int fd);
-
-static inline void put_to_free_file_events(ez_event_loop_t *eventLoop, ez_file_event_t *e) {
-    if (e == NULL)
-        return;
-    e->rb_node.parent = eventLoop->free_events;
-    eventLoop->free_events = &(e->rb_node);
-}
 
 static int ez_process_events(ez_event_loop_t *eventLoop, int flags);
 
@@ -126,7 +118,6 @@ ez_event_loop_t *ez_create_event_loop(int setsize) {
         goto err;
 
     rbtree_init(&eventLoop->rbtree_events, &eventLoop->rbnode_sentinel, file_event_compare_proc);
-    eventLoop->free_events = NULL;
 
     eventLoop->fired = (ez_fired_event_t *) ez_malloc(sizeof(ez_fired_event_t) * setsize);
     if (eventLoop->fired == NULL)
@@ -148,7 +139,7 @@ ez_event_loop_t *ez_create_event_loop(int setsize) {
         goto err;
 
     return eventLoop;
-err:
+    err:
     if (eventLoop) {
         ez_free(eventLoop->fired);
         ez_free(eventLoop);
@@ -167,12 +158,6 @@ void ez_delete_event_loop(ez_event_loop_t *eventLoop) {
     eventLoop->api->delete(eventLoop);
 
     // free ez_file_event_t.
-    for (i = eventLoop->free_events; i != NULL;) {
-        e = cast_to_file_event(i);
-        i = i->parent;
-        ez_free(e);
-    }
-
     while ((i = rbtree_min_node(&eventLoop->rbtree_events)) != NULL) {
         rbtree_delete(&eventLoop->rbtree_events, i);
         e = cast_to_file_event(i);
@@ -213,14 +198,7 @@ int ez_create_file_event(ez_event_loop_t *eventLoop, int fd, EVENT_MASK mask,
                       eventLoop->size);
             return AE_ERR;
         }
-        // 从回收链接表中取
-        if (eventLoop->free_events != NULL) {
-            fe = cast_to_file_event(eventLoop->free_events);
-            eventLoop->free_events = eventLoop->free_events->parent;
-            memset(fe, 0, sizeof(ez_file_event_t));
-        } else {
-            fe = ez_malloc(sizeof(ez_file_event_t));
-        }
+        fe = ez_malloc(sizeof(ez_file_event_t));
 
         is_new = 1;
         oldmask = AE_NONE;
@@ -238,8 +216,9 @@ int ez_create_file_event(ez_event_loop_t *eventLoop, int fd, EVENT_MASK mask,
     }
 
     if (eventLoop->api->add_event(eventLoop, fd, (int) mask, oldmask) == -1) {
-        if (is_new)
+        if (is_new) {
             ez_free(fe);
+        }
         return AE_ERR;
     }
 
@@ -278,7 +257,7 @@ void ez_delete_file_event(ez_event_loop_t *eventLoop, int fd, EVENT_MASK mask) {
     if (fe->mask == AE_NONE) {
         rbtree_delete(&eventLoop->rbtree_events, &fe->rb_node);
         --(eventLoop->count);
-        put_to_free_file_events(eventLoop, fe);
+        ez_free(fe);
     }
 }
 
@@ -313,8 +292,7 @@ int64_t ez_create_time_event(ez_event_loop_t *eventLoop, int64_t period, ezTimeP
     te->when_ms = mstime() + te->period;
     log_debug("create time event [id:%li, when_ms:%li].", id, te->when_ms);
 
-    insert_time_event_list(eventLoop->time_events.next, &eventLoop->time_events,
-                           te);
+    insert_time_event_list(eventLoop->time_events.next, &eventLoop->time_events, te);
     return id;
 }
 
