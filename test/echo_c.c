@@ -1,11 +1,11 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <poll.h>
 
-#include <ez_macro.h>
 #include <ez_net.h>
 #include <ez_log.h>
-
+#include <ez_event.h>
 #include "cust_sign.h"
 
 int sig_flag = 0;
@@ -15,10 +15,9 @@ char help[] = "help   - help \n"
               "send   - client send 16 bytes data.\n"
               "recv   - client recv data.\n";
 
-void signal_quit_handler(struct ez_signal* sig) { sig_flag = 1; }
+void signal_quit_handler(struct ez_signal *sig) { sig_flag = 1; }
 
-int read_char_from_stdin(char* buf, size_t bufsize)
-{
+int read_char_from_stdin(char *buf, size_t bufsize) {
     ssize_t nread;
 
     nread = read(STDIN_FILENO, buf, bufsize);
@@ -30,13 +29,32 @@ int read_char_from_stdin(char* buf, size_t bufsize)
             buf[nread] = '\0';
             --nread;
         }
-        return (int)nread;
+        return (int) nread;
     }
     return 0;
 }
 
-void wait_quit(int c)
-{
+int aeWait(int fd, int mask, long long milliseconds) {
+    struct pollfd pfd;
+    int retmask = 0, retval;
+
+    memset(&pfd, 0, sizeof(pfd));
+    pfd.fd = fd;
+    if (mask & AE_READABLE) pfd.events |= POLLIN;
+    if (mask & AE_WRITABLE) pfd.events |= POLLOUT;
+
+    if ((retval = poll(&pfd, 1, milliseconds)) == 1) {
+        if (pfd.revents & POLLIN) retmask |= AE_READABLE;
+        if (pfd.revents & POLLOUT) retmask |= AE_WRITABLE;
+        if (pfd.revents & POLLERR) retmask |= AE_WRITABLE;
+        if (pfd.revents & POLLHUP) retmask |= AE_WRITABLE;
+        return retmask;
+    } else {
+        return retval;
+    }
+}
+
+void wait_quit(int c) {
     char cmd[16];
     char err[256];
     char red[16];
@@ -46,6 +64,26 @@ void wait_quit(int c)
 
     while (1) {
         write(STDOUT_FILENO, ":>", 2);
+
+        int mask = aeWait(c, AE_READABLE, 1000);
+        if (mask & AE_READABLE) {
+            r = ez_net_read(c, red, sizeof(red), &nread);
+            // 对端未关闭下，一直读取是[result=>ANET_OK,     nread => XX]
+            // 对端未关闭下，一直读取是[result=>ANET_EAGAIN, nread => 0]
+            log_hexdump(LOG_INFO, red, nread, "client %d > 接收数据 %li bytes, result: %d.", c, nread, r);
+
+            if (r == ANET_CLOSE) {
+                ez_net_close_socket(c);
+                log_error("client %d > 接收数据 error [%d, %s]", c, r, err);
+            }
+
+            if (r == ANET_ERR) {
+                memset(&err[0], 0, sizeof(err));
+                r = ez_net_socket_error(c, &err[0], sizeof(err) - 1);
+                log_error("client %d > 接收数据 error [%d, %s]", c, r, err);
+            }
+        }
+
         r = read_char_from_stdin(cmd, 16);
 
         if (sig_flag == 1)
@@ -91,9 +129,8 @@ void wait_quit(int c)
     }
 }
 
-int main(int argc, char** argv)
-{
-    char* svr_addr = "localhost";
+int main(int argc, char **argv) {
+    char *svr_addr = "localhost";
     int svr_port = 9090;
     char socket_name[256];
     int socket_port;
