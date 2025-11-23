@@ -65,25 +65,6 @@ void wait_quit(int c) {
     while (1) {
         write(STDOUT_FILENO, ":>", 2);
 
-        int mask = aeWait(c, AE_READABLE, 1000);
-        if (mask & AE_READABLE) {
-            r = ez_net_read(c, red, sizeof(red), &nread);
-            // 对端未关闭下，一直读取是[result=>ANET_OK,     nread => XX]
-            // 对端未关闭下，一直读取是[result=>ANET_EAGAIN, nread => 0]
-            log_hexdump(LOG_INFO, red, nread, "client %d > 接收数据 %li bytes, result: %d.", c, nread, r);
-
-            if (r == ANET_CLOSE) {
-                ez_net_close_socket(c);
-                log_error("client %d > 接收数据 error [%d, %s]", c, r, err);
-            }
-
-            if (r == ANET_ERR) {
-                memset(&err[0], 0, sizeof(err));
-                r = ez_net_socket_error(c, &err[0], sizeof(err) - 1);
-                log_error("client %d > 接收数据 error [%d, %s]", c, r, err);
-            }
-        }
-
         r = read_char_from_stdin(cmd, 16);
 
         if (sig_flag == 1)
@@ -108,19 +89,23 @@ void wait_quit(int c) {
                 log_error("client %d > 发送数据 error [%d, %s]", c, r, err);
             }
         } else if (strcmp(cmd, "recv") == 0) {
-            r = ez_net_read(c, red, sizeof(red), &nread);
-            // 对端未关闭下，一直读取是[result=>ANET_OK,     nread => XX]
-            // 对端未关闭下，一直读取是[result=>ANET_EAGAIN, nread => 0]
-            log_hexdump(LOG_INFO, red, nread, "client %d > 接收数据 %li bytes, result: %d.", c, nread, r);
+            int mask = aeWait(c, AE_READABLE, 500);
+            if (mask & AE_READABLE) {
+                r = ez_net_read(c, red, sizeof(red), &nread);
+                // 对端未关闭下，一直读取是[result=>ANET_OK,     nread => XX]
+                // 对端未关闭下，一直读取是[result=>ANET_EAGAIN, nread => 0]
+                log_hexdump(LOG_INFO, red, nread, "client %d > 接收数据 %li bytes, result: %d.", c, nread, r);
 
-            if (r == ANET_CLOSE) {
-                ez_net_close_socket(c);
-            }
+                if (r == ANET_CLOSE) {
+                    memset(&err[0], 0, sizeof(err));
+                    ez_net_close_socket(c);
+                    log_error("client %d > 对端已经close [%d, %s]", c, r, err);
 
-            if (r == ANET_ERR) {
-                memset(&err[0], 0, sizeof(err));
-                r = ez_net_socket_error(c, &err[0], sizeof(err) - 1);
-                log_error("client %d > 接收数据 error [%d, %s]", c, r, err);
+                } else if (r == ANET_ERR) {
+                    memset(&err[0], 0, sizeof(err));
+                    r = ez_net_socket_error(c, &err[0], sizeof(err) - 1);
+                    log_error("client %d > 接收数据 error [%d, %s]", c, r, err);
+                }
             }
         } else if (strcmp(cmd, "exit") == 0) {
             ez_net_close_socket(c);
