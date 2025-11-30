@@ -7,7 +7,15 @@
 // apt install libjemalloc-dev
 #include <jemalloc/jemalloc.h>
 #else
+#if defined(__linux__) || defined(linux) || defined(__FreeBSD__)
 #include <malloc.h>
+#elif defined(__APPLE__)
+#include <malloc/malloc.h>
+// maccos 无 malloc_usable_size 函数有：malloc_size， malloc_good_size
+#define malloc_usable_size(p) malloc_size(p)
+#else
+#error "not support os!"
+#endif
 #endif
 
 #define __malloc_size(p) malloc_usable_size(p)
@@ -17,9 +25,7 @@
 #define __free(ptr) free(ptr)
 #define __memalign(pptr, align, size) posix_memalign(pptr, align, size)
 
-#include "ez_atomic.h"
 #include "ez_log.h"
-#include "ez_macro.h"
 #include "ez_malloc.h"
 
 #ifdef MALLOC_USEDMEM
