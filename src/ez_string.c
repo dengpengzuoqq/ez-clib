@@ -1,7 +1,6 @@
 #include "ez_string.h"
 
-char* ez_strncpy(char* dst, char* src, size_t n)
-{
+char* ez_strncpy(char* dst, char* src, size_t n) {
     if (n == 0) {
         return dst;
     }
@@ -22,8 +21,7 @@ char* ez_strncpy(char* dst, char* src, size_t n)
     return dst;
 }
 
-int ez_vsnprintf(char* buf, size_t size, const char* fmt, va_list args)
-{
+int ez_vsnprintf(char* buf, size_t size, const char* fmt, va_list args) {
     int i = vsnprintf(buf, size, fmt, args);
 
     /*
@@ -47,8 +45,7 @@ int ez_vsnprintf(char* buf, size_t size, const char* fmt, va_list args)
     return (int)(size - 1);
 }
 
-int ez_snprintf(char* buf, size_t size, const char* fmt, ...)
-{
+int ez_snprintf(char* buf, size_t size, const char* fmt, ...) {
     int i;
     va_list args;
 
@@ -68,24 +65,23 @@ int ez_snprintf(char* buf, size_t size, const char* fmt, ...)
       + E000->FFFF
     0001 0000->0010 FFFF | 11110xxx 10xxxxxx 10xxxxxx 10xxxxxx  // 21 位有效位.
   -----------------------+----------------------------------------------------------------------------- */
-size_t ez_utf8_encode(uint8_t* dst, const wchar_t* src, size_t n)
-{
+size_t ez_utf8_encode(uint8_t* dst, const wchar_t* src, size_t n) {
     size_t c = 0;
     for (size_t i = 0; i < n; ++i) {
         if (src[i] <= 0x7f) {
             dst[c++] = (uint8_t)src[i++];
         } else if (src[i] >= 0x80 && src[i] <= 0x07FF) {
-            dst[c++] = (uint8_t)(0xC0 | ((src[i] >> 6) & 0x1F)); // 高5位
-            dst[c++] = (uint8_t)(0x80 | (src[i] & 0x3F));        // 低6位
+            dst[c++] = (uint8_t)(0xC0 | ((src[i] >> 6) & 0x1F));  // 高5位
+            dst[c++] = (uint8_t)(0x80 | (src[i] & 0x3F));         // 低6位
         } else if (src[i] >= 0x800 && src[i] <= 0xFFFF) {
-            dst[c++] = (uint8_t)(0xE0 | ((src[i] >> 12) & 0xF)); // 高4位
-            dst[c++] = (uint8_t)(0x80 | ((src[i] >> 6) & 0x3F)); // 6位
-            dst[c++] = (uint8_t)(0x80 | (src[i] & 0x3F));        // 6位
+            dst[c++] = (uint8_t)(0xE0 | ((src[i] >> 12) & 0xF));  // 高4位
+            dst[c++] = (uint8_t)(0x80 | ((src[i] >> 6) & 0x3F));  // 6位
+            dst[c++] = (uint8_t)(0x80 | (src[i] & 0x3F));         // 6位
         } else if (src[i] >= 0x10000 && src[i] <= 0x10FFFF) {
-            dst[c++] = (uint8_t)(0xF0 | ((src[i] >> 18) & 0x7)); // 高3位
-            dst[c++] = (uint8_t)(0x80 | ((src[i] >> 12) & 0x3F));// 6位
-            dst[c++] = (uint8_t)(0x80 | ((src[i] >> 6) & 0x3F)); // 6位
-            dst[c++] = (uint8_t)(0x80 | (src[i] & 0x3F));        // 6位
+            dst[c++] = (uint8_t)(0xF0 | ((src[i] >> 18) & 0x7));   // 高3位
+            dst[c++] = (uint8_t)(0x80 | ((src[i] >> 12) & 0x3F));  // 6位
+            dst[c++] = (uint8_t)(0x80 | ((src[i] >> 6) & 0x3F));   // 6位
+            dst[c++] = (uint8_t)(0x80 | (src[i] & 0x3F));          // 6位
         } else {
             // skip
         }
@@ -94,8 +90,7 @@ size_t ez_utf8_encode(uint8_t* dst, const wchar_t* src, size_t n)
 }
 
 // 取从最高位起,有几位1.
-static inline uint32_t left_bits(uint8_t x)
-{
+static inline uint32_t left_bits(uint8_t x) {
     // 2, 3, 4
     if ((x & 0xE0) == 0xc0) {
         return 2;
@@ -108,8 +103,7 @@ static inline uint32_t left_bits(uint8_t x)
     }
 }
 
-size_t ez_utf8_decode(wchar_t* dst, const uint8_t* src, size_t n)
-{
+size_t ez_utf8_decode(wchar_t* dst, const uint8_t* src, size_t n) {
     size_t c = 0;
     for (size_t i = 0; i < n;) {
         if (src[i] <= 0x7f) {

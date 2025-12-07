@@ -25,10 +25,10 @@ static void do_eventfd_cmd(ez_event_loop_t *eventLoop) {
 }
 
 int api_epoll_create(ez_event_loop_t *eventLoop) {
-    ez_epoll_state *state = (ez_epoll_state *) ez_malloc( sizeof(ez_epoll_state) + sizeof(struct epoll_event) * eventLoop->size);
+    ez_epoll_state *state =
+        (ez_epoll_state *)ez_malloc(sizeof(ez_epoll_state) + sizeof(struct epoll_event) * eventLoop->size);
 
-    if (!state)
-        return AE_ERR;
+    if (!state) return AE_ERR;
 
     state->epfd = epoll_create1(EPOLL_CLOEXEC); /* 1024 is just a hint for the kernel */
     if (state->epfd == -1) {
@@ -68,14 +68,11 @@ int api_epoll_add_event(ez_event_loop_t *eventLoop, int fd, int mask, int oldmas
 
     ee.events = 0;
     mask |= oldmask; /* Merge old events */
-    if (mask & AE_READABLE)
-        ee.events |= EPOLLIN;
-    if (mask & AE_WRITABLE)
-        ee.events |= EPOLLOUT;
+    if (mask & AE_READABLE) ee.events |= EPOLLIN;
+    if (mask & AE_WRITABLE) ee.events |= EPOLLOUT;
     ee.data.u64 = 0; /* avoid valgrind warning */
     ee.data.fd = fd;
-    if (epoll_ctl(state->epfd, op, fd, &ee) == -1)
-        return -1;
+    if (epoll_ctl(state->epfd, op, fd, &ee) == -1) return -1;
     return AE_OK;
 }
 
@@ -87,10 +84,8 @@ void api_epoll_del_event(ez_event_loop_t *eventLoop, int fd, int delmask, int ol
     int mask = oldmask & (~delmask);
 
     ee.events = 0;
-    if (mask & AE_READABLE)
-        ee.events |= EPOLLIN;
-    if (mask & AE_WRITABLE)
-        ee.events |= EPOLLOUT;
+    if (mask & AE_READABLE) ee.events |= EPOLLIN;
+    if (mask & AE_WRITABLE) ee.events |= EPOLLOUT;
     ee.data.u64 = 0; /* avoid valgrind warning */
     ee.data.fd = fd;
     if (mask != AE_NONE) {
@@ -122,8 +117,7 @@ int api_epoll_poll(ez_event_loop_t *eventLoop, int timeout) {
     ez_epoll_state *state = eventLoop->apidata;
     int retval, numevents = 0;
     int err;
-    if (timeout < 0)
-        timeout = -1;
+    if (timeout < 0) timeout = -1;
     // timeout: 超时时间（毫秒）：
     // -1：无限阻塞，直到事件发生
     //  0：立即返回，即使无事件
@@ -134,7 +128,6 @@ int api_epoll_poll(ez_event_loop_t *eventLoop, int timeout) {
     } while (retval == -1 && ((err = errno) == EINTR));
 
     if (retval > 0) {
-
         numevents = 0;
 
         for (int j = 0; j < retval; j++) {
@@ -159,10 +152,8 @@ int api_epoll_poll(ez_event_loop_t *eventLoop, int timeout) {
             }
 
             int mask = 0;
-            if (what & EPOLLIN)
-                mask |= AE_READABLE;
-            if (what & EPOLLOUT)
-                mask |= AE_WRITABLE;
+            if (what & EPOLLIN) mask |= AE_READABLE;
+            if (what & EPOLLOUT) mask |= AE_WRITABLE;
 
             if (mask) {
                 eventLoop->fired[numevents].fd = e->data.fd;
@@ -174,16 +165,14 @@ int api_epoll_poll(ez_event_loop_t *eventLoop, int timeout) {
     return numevents;
 }
 
-static ez_event_api_t module = {
-        .name = "epoll",
-        .create = api_epoll_create,
-        .delete = api_epoll_delete,
+static ez_event_api_t module = {.name = "epoll",
+                                .create = api_epoll_create,
+                                .delete = api_epoll_delete,
 
-        .before = api_epoll_before,
-        .do_poll = api_epoll_poll,
-        .after = api_epoll_after,
-        .stop_poll = api_epoll_stop,
+                                .before = api_epoll_before,
+                                .do_poll = api_epoll_poll,
+                                .after = api_epoll_after,
+                                .stop_poll = api_epoll_stop,
 
-        .add_event = api_epoll_add_event,
-        .del_event = api_epoll_del_event
-};
+                                .add_event = api_epoll_add_event,
+                                .del_event = api_epoll_del_event};

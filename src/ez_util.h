@@ -2,9 +2,9 @@
 #ifndef _EZ_UTIL_H_
 #define _EZ_UTIL_H_
 
-#include <stdint.h>
-#include <stddef.h>
 #include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
 #include <time.h>
 
 int ez_atoi(uint8_t* line, size_t n);

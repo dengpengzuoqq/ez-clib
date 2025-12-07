@@ -1,6 +1,4 @@
 #include <errno.h>
-#include <string.h>
-
 #include <ez_bytebuf.h>
 #include <ez_event.h>
 #include <ez_log.h>
@@ -9,12 +7,13 @@
 #include <ez_net.h>
 #include <ez_rbtree.h>
 #include <ez_util.h>
+#include <string.h>
 
 #include "cust_sign.h"
 
 typedef struct client_s {
     int fd;
-    int mask; // see @EVENT_MASK/**/
+    int mask;  // see @EVENT_MASK/**/
     uint64_t create_time;
     uint64_t last_time;
     bytebuf_t *buf;
@@ -128,10 +127,8 @@ void accept_handler(ez_event_loop_t *eventLoop, int s, void *data, int mask) {
 
 FAILED:
     log_info("server add new client [fd:%d] failed.", c);
-    if (BIT_AND(client->mask, AE_WRITABLE) == AE_WRITABLE)
-        ez_delete_file_event(eventLoop, client->fd, AE_WRITABLE);
-    if (BIT_AND(client->mask, AE_READABLE) == AE_READABLE)
-        ez_delete_file_event(eventLoop, client->fd, AE_READABLE);
+    if (BIT_AND(client->mask, AE_WRITABLE) == AE_WRITABLE) ez_delete_file_event(eventLoop, client->fd, AE_WRITABLE);
+    if (BIT_AND(client->mask, AE_READABLE) == AE_READABLE) ez_delete_file_event(eventLoop, client->fd, AE_READABLE);
     client->mask = AE_NONE;
     ez_net_close_socket(client->fd);
     rbtree_delete(&server->rb_clients, &client->rbnode);

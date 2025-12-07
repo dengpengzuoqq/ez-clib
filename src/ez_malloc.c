@@ -29,17 +29,17 @@
 #include "ez_malloc.h"
 
 #ifdef MALLOC_USEDMEM
-    static volatile uint64_t used_memory = 0;
+static volatile uint64_t used_memory = 0;
 
-    #define update_zmalloc_stat_alloc(__n)           \
-        do {                                         \
-            ATOM_INC_N(&used_memory, EZ_ALIGN(__n)); \
-        } while (0)
+#define update_zmalloc_stat_alloc(__n)           \
+    do {                                         \
+        ATOM_INC_N(&used_memory, EZ_ALIGN(__n)); \
+    } while (0)
 
-    #define update_zmalloc_stat_free(__n)            \
-        do {                                         \
-            ATOM_DEC_N(&used_memory, EZ_ALIGN(__n)); \
-        } while (0)
+#define update_zmalloc_stat_free(__n)            \
+    do {                                         \
+        ATOM_DEC_N(&used_memory, EZ_ALIGN(__n)); \
+    } while (0)
 
 #else /* no_mem_states */
 
@@ -49,8 +49,7 @@
 
 #endif
 
-static void zmalloc_default_oom(size_t size)
-{
+static void zmalloc_default_oom(size_t size) {
     fprintf(stderr, "zmalloc: Out of memory trying to allocate (%zu) bytes.", size);
     fflush(stderr);
     abort();
@@ -58,12 +57,10 @@ static void zmalloc_default_oom(size_t size)
 
 static zmalloc_oom_handler_t zmalloc_oom_handler = zmalloc_default_oom;
 
-static void* zmalloc(size_t size)
-{
+static void* zmalloc(size_t size) {
     void* ptr = __malloc(size);
 
-    if (!ptr)
-        zmalloc_oom_handler(size);
+    if (!ptr) zmalloc_oom_handler(size);
 
     update_zmalloc_stat_alloc(__malloc_size(ptr));
     // 分配后将其清零.
@@ -71,46 +68,38 @@ static void* zmalloc(size_t size)
     return ptr;
 }
 
-static void* zcalloc(size_t count, size_t size)
-{
+static void* zcalloc(size_t count, size_t size) {
     size_t nSize = count * size;
     void* ptr = __calloc(count, size);
 
-    if (!ptr)
-        zmalloc_oom_handler(nSize);
+    if (!ptr) zmalloc_oom_handler(nSize);
 
     update_zmalloc_stat_alloc(__malloc_size(ptr));
 
     return ptr;
 }
 
-static void* zrealloc(void* ptr, size_t size)
-{
+static void* zrealloc(void* ptr, size_t size) {
     size_t oldsize;
     void* newptr;
 
-    if (ptr == NULL)
-        return zmalloc(size);
+    if (ptr == NULL) return zmalloc(size);
     oldsize = __malloc_size(ptr);
     newptr = __realloc(ptr, size);
-    if (!newptr)
-        zmalloc_oom_handler(size);
+    if (!newptr) zmalloc_oom_handler(size);
 
     update_zmalloc_stat_free(oldsize);
     update_zmalloc_stat_alloc(__malloc_size(newptr));
     return newptr;
 }
 
-static void zfree(void* ptr)
-{
-    if (ptr == NULL)
-        return;
+static void zfree(void* ptr) {
+    if (ptr == NULL) return;
     update_zmalloc_stat_free(__malloc_size(ptr));
     __free(ptr);
 }
 
-size_t ez_malloc_used_memory(void)
-{
+size_t ez_malloc_used_memory(void) {
 #ifdef MALLOC_USEDMEM
     uint64_t um = used_memory;
 #else
@@ -119,13 +108,9 @@ size_t ez_malloc_used_memory(void)
     return (size_t)um;
 }
 
-void ezmalloc_set_oom_handler(zmalloc_oom_handler_t oom_handler)
-{
-    zmalloc_oom_handler = oom_handler;
-}
+void ezmalloc_set_oom_handler(zmalloc_oom_handler_t oom_handler) { zmalloc_oom_handler = oom_handler; }
 
-void* ez_malloc_lg(size_t size, const char* name, int line)
-{
+void* ez_malloc_lg(size_t size, const char* name, int line) {
     void* p;
 
     p = zmalloc(size);
@@ -138,8 +123,7 @@ void* ez_malloc_lg(size_t size, const char* name, int line)
     return p;
 }
 
-void* ez_calloc_lg(size_t num, size_t size, const char* name, int line)
-{
+void* ez_calloc_lg(size_t num, size_t size, const char* name, int line) {
     void* p;
 
     p = zcalloc(num, size);
@@ -152,8 +136,7 @@ void* ez_calloc_lg(size_t num, size_t size, const char* name, int line)
     return p;
 }
 
-void* ez_realloc_lg(void* ptr, size_t size, const char* name, int line)
-{
+void* ez_realloc_lg(void* ptr, size_t size, const char* name, int line) {
     void* p;
     // 要注意：如果size=0时，CLIB会执行free(ptr)，这样外部再free(ptr)时会报错
     p = zrealloc(ptr, size);
@@ -166,14 +149,12 @@ void* ez_realloc_lg(void* ptr, size_t size, const char* name, int line)
     return p;
 }
 
-void ez_free_lg(void* ptr, const char* name, int line)
-{
+void ez_free_lg(void* ptr, const char* name, int line) {
     log_debug_x(name, line, "free(addr: %p)", ptr);
     zfree(ptr);
 }
 
-void* ez_memalign_lg(size_t alignment, size_t size, const char* name, int line)
-{
+void* ez_memalign_lg(size_t alignment, size_t size, const char* name, int line) {
     void* p = NULL;
     int err;
 

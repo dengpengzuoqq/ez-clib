@@ -9,8 +9,7 @@
 #define rbt_is_black(node) (!rbt_is_red(node))
 #define rbt_copy_color(n1, n2) (n1->color = n2->color)
 
-void rbtree_init(ez_rbtree_t* tree, ez_rbtree_node_t* sentinel, rbTreeNodeCompare node_cmp_proc)
-{
+void rbtree_init(ez_rbtree_t* tree, ez_rbtree_node_t* sentinel, rbTreeNodeCompare node_cmp_proc) {
     /* a sentinel must be black */
     rbt_black(sentinel);
     sentinel->parent = NULL;
@@ -24,13 +23,9 @@ void rbtree_init(ez_rbtree_t* tree, ez_rbtree_node_t* sentinel, rbTreeNodeCompar
 
 static ez_rbtree_node_t* rbtree_min(ez_rbtree_node_t* node, ez_rbtree_node_t* sentinel);
 
-ez_rbtree_node_t* rbtree_min_node(ez_rbtree_t* tree)
-{
-    return rbtree_min(tree->root, tree->sentinel);
-}
+ez_rbtree_node_t* rbtree_min_node(ez_rbtree_t* tree) { return rbtree_min(tree->root, tree->sentinel); }
 
-static void rbtree_left_rotate(ez_rbtree_node_t** root, ez_rbtree_node_t* sentinel, ez_rbtree_node_t* node)
-{
+static void rbtree_left_rotate(ez_rbtree_node_t** root, ez_rbtree_node_t* sentinel, ez_rbtree_node_t* node) {
     ez_rbtree_node_t* temp;
 
     temp = node->right;
@@ -54,8 +49,7 @@ static void rbtree_left_rotate(ez_rbtree_node_t** root, ez_rbtree_node_t* sentin
     node->parent = temp;
 }
 
-static void rbtree_right_rotate(ez_rbtree_node_t** root, ez_rbtree_node_t* sentinel, ez_rbtree_node_t* node)
-{
+static void rbtree_right_rotate(ez_rbtree_node_t** root, ez_rbtree_node_t* sentinel, ez_rbtree_node_t* node) {
     ez_rbtree_node_t* temp;
 
     temp = node->left;
@@ -79,26 +73,22 @@ static void rbtree_right_rotate(ez_rbtree_node_t** root, ez_rbtree_node_t* senti
     node->parent = temp;
 }
 
-static inline ez_rbtree_node_t* rbtree_min(ez_rbtree_node_t* node, ez_rbtree_node_t* sentinel)
-{
+static inline ez_rbtree_node_t* rbtree_min(ez_rbtree_node_t* node, ez_rbtree_node_t* sentinel) {
     while (node != NULL && node->left != sentinel) {
         node = node->left;
     }
     return node;
 }
 
-ez_rbtree_node_t* rbtree_find_node(ez_rbtree_t* tree, findCompareKey find_proc, void* find_args)
-{
+ez_rbtree_node_t* rbtree_find_node(ez_rbtree_t* tree, findCompareKey find_proc, void* find_args) {
     ez_rbtree_node_t *node, *sentinel;
     node = tree->root;
     sentinel = tree->sentinel;
-    if (node == sentinel)
-        return NULL;
+    if (node == sentinel) return NULL;
 
     do {
         int r = find_proc(node, find_args);
-        if (r == 0)
-            return node;
+        if (r == 0) return node;
         node = (r < 0) ? node->right : node->left;
     } while (node != sentinel);
 
@@ -106,11 +96,8 @@ ez_rbtree_node_t* rbtree_find_node(ez_rbtree_t* tree, findCompareKey find_proc, 
 }
 
 // tree, *root, node, sentinel
-static void default_rbtree_insert_value(ez_rbtree_t* tree,
-    ez_rbtree_node_t* begin,
-    ez_rbtree_node_t* node,
-    ez_rbtree_node_t* sentinel)
-{
+static void default_rbtree_insert_value(ez_rbtree_t* tree, ez_rbtree_node_t* begin, ez_rbtree_node_t* node,
+                                        ez_rbtree_node_t* sentinel) {
     ez_rbtree_node_t** p;
 
     for (;;) {
@@ -125,11 +112,10 @@ static void default_rbtree_insert_value(ez_rbtree_t* tree,
     node->parent = begin;
     node->left = sentinel;
     node->right = sentinel;
-    rbt_red(node); // 新节点, 直接为red.
+    rbt_red(node);  // 新节点, 直接为red.
 }
 
-void rbtree_insert(ez_rbtree_t* tree, ez_rbtree_node_t* node)
-{
+void rbtree_insert(ez_rbtree_t* tree, ez_rbtree_node_t* node) {
     ez_rbtree_node_t **root, *temp, *sentinel;
     // 1.节点非红即黑。
     // 2.根节点是黑色。
@@ -144,34 +130,34 @@ void rbtree_insert(ez_rbtree_t* tree, ez_rbtree_node_t* node)
         node->parent = NULL;
         node->left = sentinel;
         node->right = sentinel;
-        rbt_black(node); // insert root, set black.
+        rbt_black(node);  // insert root, set black.
         *root = node;
 
         return;
     }
 
-    default_rbtree_insert_value(tree, *root, node, sentinel); // 新节点，直接设为 red.
+    default_rbtree_insert_value(tree, *root, node, sentinel);  // 新节点，直接设为 red.
 
     /* re-balance tree */
-    while (node != *root && rbt_is_red(node->parent)) { // 新节点&父节点都是red，就要进行 re-balance tree.
+    while (node != *root && rbt_is_red(node->parent)) {  // 新节点&父节点都是red，就要进行 re-balance tree.
 
         if (node->parent == node->parent->parent->left) {
-            temp = node->parent->parent->right; // 叔节点
+            temp = node->parent->parent->right;  // 叔节点
 
-            if (rbt_is_red(temp)) { // 叔节点是red
-                rbt_black(node->parent); // 父节点,叔节点都设为 black.
+            if (rbt_is_red(temp)) {       // 叔节点是red
+                rbt_black(node->parent);  // 父节点,叔节点都设为 black.
                 rbt_black(temp);
-                rbt_red(node->parent->parent); // 祖父节点，设为red. 继续.
+                rbt_red(node->parent->parent);  // 祖父节点，设为red. 继续.
                 node = node->parent->parent;
-            } else { // 叔节点是 black.
+            } else {  // 叔节点是 black.
                 if (node == node->parent->right) {
                     node = node->parent;
                     rbtree_left_rotate(root, sentinel,
-                        node); // 左旋，祖节点作为父节点的右儿子，父节点的右儿子写到祖节点左儿子.
+                                       node);  // 左旋，祖节点作为父节点的右儿子，父节点的右儿子写到祖节点左儿子.
                 }
 
-                rbt_black(node->parent); // node是red, parent是black
-                rbt_red(node->parent->parent); // parent.parent是red
+                rbt_black(node->parent);        // node是red, parent是black
+                rbt_red(node->parent->parent);  // parent.parent是red
                 rbtree_right_rotate(root, sentinel, node->parent->parent);
             }
         } else {
@@ -198,8 +184,7 @@ void rbtree_insert(ez_rbtree_t* tree, ez_rbtree_node_t* node)
     rbt_black(*root);
 }
 
-void rbtree_delete(ez_rbtree_t* tree, ez_rbtree_node_t* node)
-{
+void rbtree_delete(ez_rbtree_t* tree, ez_rbtree_node_t* node) {
     uint8_t red;
     ez_rbtree_node_t **root, *sentinel, *subst, *temp, *w;
 
@@ -244,10 +229,8 @@ void rbtree_delete(ez_rbtree_t* tree, ez_rbtree_node_t* node)
     }
 
     if (subst == node) {
-
         temp->parent = subst->parent;
     } else {
-
         if (subst->parent == node) {
             temp->parent = subst;
         } else {
@@ -289,7 +272,6 @@ void rbtree_delete(ez_rbtree_t* tree, ez_rbtree_node_t* node)
 
     /* a delete fixup */
     while (temp != *root && rbt_is_black(temp)) {
-
         if (temp == temp->parent->left) {
             w = temp->parent->right;
 
@@ -350,8 +332,7 @@ void rbtree_delete(ez_rbtree_t* tree, ez_rbtree_node_t* node)
     rbt_black(temp);
 }
 
-static void for_each_order(ez_rbtree_node_t* node, ez_rbtree_node_t* sentinel, rbtree_node_proc proc)
-{
+static void for_each_order(ez_rbtree_node_t* node, ez_rbtree_node_t* sentinel, rbtree_node_proc proc) {
     if (node != NULL && node != sentinel) {
         proc(node);
         if (node->left != NULL) {
@@ -363,13 +344,11 @@ static void for_each_order(ez_rbtree_node_t* node, ez_rbtree_node_t* sentinel, r
     }
 }
 
-void rbtree_foreach(ez_rbtree_t* tree, rbtree_node_proc proc)
-{
+void rbtree_foreach(ez_rbtree_t* tree, rbtree_node_proc proc) {
     ez_rbtree_node_t *node, *sentinel;
     node = tree->root;
     sentinel = tree->sentinel;
-    if (node == sentinel)
-        return;
+    if (node == sentinel) return;
 
     proc(node);
     if (node->left != NULL) {

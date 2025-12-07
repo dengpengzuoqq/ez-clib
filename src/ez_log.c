@@ -1,18 +1,19 @@
 #include "ez_log.h"
-#include "ez_string.h"
-#include "ez_util.h"
 
 #include <ctype.h>
 #include <errno.h>
 #include <fcntl.h>
-#include <stddef.h>
 #include <stdarg.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/time.h>
 #include <time.h>
 #include <unistd.h>
+
+#include "ez_string.h"
+#include "ez_util.h"
 
 #define LOG_MAX_LEN 256 /* max length of log message */
 
@@ -28,20 +29,17 @@ struct logLevelInfo {
 };
 static struct logger logger;
 
-static struct logLevelInfo LOG_LEVEL_INFO[] = {
-    { .name = "EMERG",.level = LOG_EMERG },
-    { .name = "ALERT",.level = LOG_ALERT },
-    { .name = "ERROR",.level = LOG_ERR },
-    { .name = "WARN", .level = LOG_WARN },
-    { .name = "INFO", .level = LOG_INFO },
-    { .name = "DEBUG",.level = LOG_DEBUG },
-    { .name = NULL }
-};
+static struct logLevelInfo LOG_LEVEL_INFO[] = {{.name = "EMERG", .level = LOG_EMERG},
+                                               {.name = "ALERT", .level = LOG_ALERT},
+                                               {.name = "ERROR", .level = LOG_ERR},
+                                               {.name = "WARN", .level = LOG_WARN},
+                                               {.name = "INFO", .level = LOG_INFO},
+                                               {.name = "DEBUG", .level = LOG_DEBUG},
+                                               {.name = NULL}};
 
 #define get_log_level_name(level) ((level < LOG_EMERG || level > LOG_DEBUG) ? "-" : LOG_LEVEL_INFO[level].name)
 
-int log_init(LOG_LEVEL level, char* name)
-{
+int log_init(LOG_LEVEL level, char* name) {
     struct logger* l = &logger;
 
     l->level = level;
@@ -59,8 +57,7 @@ int log_init(LOG_LEVEL level, char* name)
     return 0;
 }
 
-void log_release(void)
-{
+void log_release(void) {
     struct logger* l = &logger;
 
     if (l->fd != STDERR_FILENO) {
@@ -69,8 +66,7 @@ void log_release(void)
     }
 }
 
-void log_reopen(void)
-{
+void log_reopen(void) {
     struct logger* l = &logger;
 
     if (l->fd != -1 && l->fd > STDERR_FILENO) {
@@ -86,8 +82,7 @@ void log_reopen(void)
     }
 }
 
-void log_level_up(void)
-{
+void log_level_up(void) {
     struct logger* l = &logger;
 
     if (l->level < LOG_DEBUG) {
@@ -96,8 +91,7 @@ void log_level_up(void)
     }
 }
 
-void log_level_down(void)
-{
+void log_level_down(void) {
     struct logger* l = &logger;
 
     if (l->level > LOG_EMERG) {
@@ -106,16 +100,14 @@ void log_level_down(void)
     }
 }
 
-void log_level_set(LOG_LEVEL level)
-{
+void log_level_set(LOG_LEVEL level) {
     struct logger* l = &logger;
 
     l->level = level;
     log_stderr("set log level to %s", get_log_level_name(l->level));
 }
 
-int log_loggable(LOG_LEVEL level)
-{
+int log_loggable(LOG_LEVEL level) {
     struct logger* l = &logger;
 
     if (level > l->level) {
@@ -125,8 +117,7 @@ int log_loggable(LOG_LEVEL level)
     return 1;
 }
 
-void _log_core(LOG_LEVEL log_level, const char* file, int line, int panic, const char* fmt, ...)
-{
+void _log_core(LOG_LEVEL log_level, const char* file, int line, int panic, const char* fmt, ...) {
     struct logger* l = &logger;
     size_t len, size;
     ssize_t n;
@@ -143,7 +134,7 @@ void _log_core(LOG_LEVEL log_level, const char* file, int line, int panic, const
     }
 
     save_error_no = errno;
-    len = 0; /* length of output buffer */
+    len = 0;            /* length of output buffer */
     size = LOG_MAX_LEN; /* size of output buffer */
 
     gettimeofday(&tv, NULL);
@@ -154,8 +145,8 @@ void _log_core(LOG_LEVEL log_level, const char* file, int line, int panic, const
      * len += strftime(buf + len, size - len, "%Y-%m-%d %H:%M:%S", &lt);
      * */
     len += ez_snprintf(buf + len, size - len, "%04d-%02d-%02d %02d:%02d:%02d,%03d [%6s] %s:%d ", lt.tm_year + 1900,
-        lt.tm_mon + 1, lt.tm_mday, lt.tm_hour, lt.tm_min, lt.tm_sec, (int)(tv.tv_usec / 1000),
-        get_log_level_name(log_level), file, line);
+                       lt.tm_mon + 1, lt.tm_mday, lt.tm_hour, lt.tm_min, lt.tm_sec, (int)(tv.tv_usec / 1000),
+                       get_log_level_name(log_level), file, line);
 
     va_start(args, fmt);
     len += ez_vsnprintf(buf + len, size - len, fmt, args);
@@ -175,13 +166,12 @@ void _log_core(LOG_LEVEL log_level, const char* file, int line, int panic, const
     }
 }
 
-void _log_stderr(const char* file, int line, const char* fmt, ...)
-{
+void _log_stderr(const char* file, int line, const char* fmt, ...) {
     size_t len, size;
     char buf[4 * LOG_MAX_LEN];
     va_list args;
 
-    len = 0; /* length of output buffer */
+    len = 0;                /* length of output buffer */
     size = 4 * LOG_MAX_LEN; /* size of output buffer */
 
     len += ez_snprintf(buf + len, size - len, "%s:%d ", file, line);
@@ -199,8 +189,7 @@ void _log_stderr(const char* file, int line, const char* fmt, ...)
  * Hexadecimal dump in the canonical hex + ascii display
  * See -C option in man hexdump
  */
-void _log_hexdump(char* data, int datalen)
-{
+void _log_hexdump(char* data, int datalen) {
     struct logger* l = &logger;
     char buf[8 * LOG_MAX_LEN];
     size_t i, off, len, size;
@@ -211,8 +200,8 @@ void _log_hexdump(char* data, int datalen)
     }
 
     /* log hexdump */
-    off = 0; /* data offset */
-    len = 0; /* length of output buffer */
+    off = 0;                /* data offset */
+    len = 0;                /* length of output buffer */
     size = 8 * LOG_MAX_LEN; /* size of output buffer */
 
     while (datalen != 0 && (len < size - 1)) {

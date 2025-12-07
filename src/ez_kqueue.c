@@ -1,12 +1,13 @@
+#include <errno.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/event.h>
+#include <sys/time.h>
+#include <sys/types.h>
+
 #include "ez_log.h"
 #include "ez_malloc.h"
 #include "ez_net.h"
-#include <stdlib.h>
-#include <sys/types.h>
-#include <sys/event.h>
-#include <sys/time.h>
-#include <errno.h>
-#include <string.h>
 
 #define NOTIFY_IDENT 0
 
@@ -25,8 +26,7 @@ static inline void do_event_cmd(ez_event_loop_t *eventLoop) {
 static int api_kq_create(ez_event_loop_t *eventLoop) {
     ez_kq_api_state *state = ez_malloc(sizeof(ez_kq_api_state) + sizeof(struct kevent) * eventLoop->size);
 
-    if (!state)
-        return -1;
+    if (!state) return -1;
 
     state->kqfd = kqueue();
     if (state->kqfd == -1) {
@@ -53,13 +53,11 @@ static int api_kq_add_event(ez_event_loop_t *eventLoop, int fd, int mask, int ol
 
     if (mask & AE_READABLE) {
         EV_SET(&ke, fd, EVFILT_READ, EV_ADD, 0, 0, NULL);
-        if (kevent(state->kqfd, &ke, 1, NULL, 0, NULL) == -1)
-            return -1;
+        if (kevent(state->kqfd, &ke, 1, NULL, 0, NULL) == -1) return -1;
     }
     if (mask & AE_WRITABLE) {
         EV_SET(&ke, fd, EVFILT_WRITE, EV_ADD, 0, 0, NULL);
-        if (kevent(state->kqfd, &ke, 1, NULL, 0, NULL) == -1)
-            return -1;
+        if (kevent(state->kqfd, &ke, 1, NULL, 0, NULL) == -1) return -1;
     }
     return 0;
 }
@@ -185,16 +183,14 @@ static void api_kq_stop(ez_event_loop_t *eventLoop) {
     }
 }
 
-static ez_event_api_t module = {
-        .name = "kqueue",
-        .create = api_kq_create,
-        .delete = api_kq_delete,
+static ez_event_api_t module = {.name = "kqueue",
+                                .create = api_kq_create,
+                                .delete = api_kq_delete,
 
-        .before = api_kq_before,
-        .do_poll = api_kq_poll,
-        .after = api_kq_after,
-        .stop_poll = api_kq_stop,
+                                .before = api_kq_before,
+                                .do_poll = api_kq_poll,
+                                .after = api_kq_after,
+                                .stop_poll = api_kq_stop,
 
-        .add_event = api_kq_add_event,
-        .del_event = api_kq_del_event
-};
+                                .add_event = api_kq_add_event,
+                                .del_event = api_kq_del_event};

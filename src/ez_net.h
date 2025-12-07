@@ -2,13 +2,13 @@
 #ifndef EZ_NET_H
 #define EZ_NET_H
 
-#include "ez_bytebuf.h"
-
 #include <unistd.h>
 
-#define ANET_OK      0
-#define ANET_ERR    -1
-#define ANET_CLOSE  -2
+#include "ez_bytebuf.h"
+
+#define ANET_OK 0
+#define ANET_ERR -1
+#define ANET_CLOSE -2
 #define ANET_EAGAIN -4
 
 const char* socket_family_name(int sf);
@@ -59,8 +59,8 @@ int ez_net_set_non_block(int fd);
 int ez_net_set_closexec(int fd);
 int ez_net_set_reuse_addr(int fd);
 int ez_net_set_reuse_port(int fd);
-int ez_net_send_timeout(int fd, long ms) ;
-int ez_net_recv_timeout(int fd, long ms) ;
+int ez_net_send_timeout(int fd, long ms);
+int ez_net_recv_timeout(int fd, long ms);
 int ez_net_socket_error(int fd, char* err, size_t errsize);
 
 int ez_net_set_tcp_nodelay(int fd, int val);

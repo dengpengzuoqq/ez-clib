@@ -23,9 +23,9 @@ typedef void (*TEST_FUNC)(test_t*);
 
 struct test_s {
     const char* name;
-    TEST_FUNC   func;
+    TEST_FUNC func;
     list_head_t next;
-    char*       msg;
+    char* msg;
     TEST_RESULT result;
 };
 
@@ -35,28 +35,25 @@ void suite_add_test(test_t* test);
 
 void run_default_suite();
 
-#define TEST(B, N)                                                                                                                            \
-    static void TCONCAT3(B, N, _test)(test_t * __test_result);                                                                                \
-    static struct test_s TCONCAT3(B, N, _test_def) = { .name = CHAR_TEXT3(B, ".", N), .func = &TCONCAT3(B, N, _test), .result = R_CONTINUE }; \
+#define TEST(B, N)                                                                            \
+    static void TCONCAT3(B, N, _test)(test_t * __test_result);                                \
+    static struct test_s TCONCAT3(B, N, _test_def) = {                                        \
+        .name = CHAR_TEXT3(B, ".", N), .func = &TCONCAT3(B, N, _test), .result = R_CONTINUE}; \
     static void TCONCAT3(B, N, _test)(test_t * __test_result)
 
 #define SUITE_ADD_TEST(base, name) suite_add_test(&TCONCAT3(base, name, _test_def))
 
 //////////////////////////////////////////////////////////////////////////////////////
 // 通用测试表达示
-#define ASSERT_EQ(var1, var2) \
-    _ASSERT_PRED_(_CmpEQ, var1, var2, R_FAIL_BREAK)
+#define ASSERT_EQ(var1, var2) _ASSERT_PRED_(_CmpEQ, var1, var2, R_FAIL_BREAK)
 
-#define ASSERT_GE(var1, var2) \
-    _ASSERT_PRED_(_CmpGE, var1, var2, R_FAIL_BREAK)
+#define ASSERT_GE(var1, var2) _ASSERT_PRED_(_CmpGE, var1, var2, R_FAIL_BREAK)
 
 //////////////////////////////////////////////////////////////////////////////////////
 // 封装 Pred
-#define _ASSERT_PRED_(pred_func, v1, v2, on_failure) \
-    pred_func(v1, v2, on_failure)
+#define _ASSERT_PRED_(pred_func, v1, v2, on_failure) pred_func(v1, v2, on_failure)
 
-#define _ASSERT_FILE_LINE_3(a, b, c, d) \
-    __FILE__ ":" STR2(__LINE__) d #a b #c
+#define _ASSERT_FILE_LINE_3(a, b, c, d) __FILE__ ":" STR2(__LINE__) d #a b #c
 
 // 具体 Pred
 //
@@ -71,4 +68,4 @@ void run_default_suite();
         __test_result->msg = _ASSERT_FILE_LINE_3(lv, ">", rv, " failed: "); \
         __test_result->result = tr;                                         \
     }
-#endif // EZ_CUTIL_EZ_TEST_H
+#endif  // EZ_CUTIL_EZ_TEST_H

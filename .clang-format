@@ -1,5 +1,3 @@
 BasedOnStyle: Google
-SortIncludes: false
 IndentWidth: 4
-UseTab: false
-AllowShortIfStatementsOnASingleLine: false
+ColumnLimit: 120

@@ -15,10 +15,7 @@
 // 转换为 uintptr_t 的整数倍.
 #define EZ_ALIGN(d) (_ez_align_to(d, EZ_MARK(EZ_ALIGNVOID)))
 
-static inline size_t _ez_align_to(size_t d, size_t a)
-{
-    return (size_t)(d + a) & ~a;
-}
+static inline size_t _ez_align_to(size_t d, size_t a) { return (size_t)(d + a) & ~a; }
 
 size_t ez_malloc_used_memory(void);
 

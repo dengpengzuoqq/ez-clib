@@ -1,8 +1,8 @@
 #ifndef EZ_MACRO_H
 #define EZ_MACRO_H
 
-#include <stdint.h>
 #include <stddef.h>
+#include <stdint.h>
 
 #define XSTRINGIFY(x) #x
 #define STRINGIFY(x) XSTRINGIFY(x)
@@ -10,7 +10,7 @@
 #define EZ_NOTUSED(V) ((void)V)
 #define EZ_NELEMS(ARRAY) ((sizeof(ARRAY)) / sizeof((ARRAY)[0]))
 
-#define EZ_OFFSETOF(TYPE, MEMBER) ((uintptr_t) & (((TYPE*)0)->MEMBER))
+#define EZ_OFFSETOF(TYPE, MEMBER) ((uintptr_t)&(((TYPE*)0)->MEMBER))
 #define EZ_CONTAINER_OF(ptr, type, member) ((type*)(((uintptr_t)ptr) - EZ_OFFSETOF(type, member)))
 
 /* pointer cast int macro */
@@ -27,8 +27,8 @@
 #define INT64_TO_PTR(u) ((void*)((intptr_t)(u)))
 
 /* bit setting */
-#define BIT_AND(a, b)  ((a) & (b))
-#define BIT_OR(a, b)   ((a) | (b))
-#define BIT_CLR(a, b)  ((a) & ~(b))
+#define BIT_AND(a, b) ((a) & (b))
+#define BIT_OR(a, b) ((a) | (b))
+#define BIT_CLR(a, b) ((a) & ~(b))
 
 #endif /* EZ_MACRO_H */

@@ -1,9 +1,6 @@
 
 #include "ez_util.h"
 
-#include "ez_log.h"
-#include "ez_malloc.h"
-
 #include <ctype.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -13,8 +10,10 @@
 #include <sys/time.h>
 #include <unistd.h>
 
-int64_t ustime(void)
-{
+#include "ez_log.h"
+#include "ez_malloc.h"
+
+int64_t ustime(void) {
     struct timeval tv;
     int64_t ust;
 
@@ -24,13 +23,9 @@ int64_t ustime(void)
     return ust;
 }
 
-int64_t mstime(void)
-{
-    return ustime() / 1000;
-}
+int64_t mstime(void) { return ustime() / 1000; }
 
-void ez_localtime_r(const time_t* _time_t, struct tm* _tm)
-{
+void ez_localtime_r(const time_t* _time_t, struct tm* _tm) {
 #if defined(__linux__) || defined(linux)
     localtime_r(_time_t, _tm);
 #elif defined(__APPLE__) || defined(__FreeBSD__)
@@ -40,8 +35,7 @@ void ez_localtime_r(const time_t* _time_t, struct tm* _tm)
 #endif
 }
 
-int ez_atoi(uint8_t* line, size_t n)
-{
+int ez_atoi(uint8_t* line, size_t n) {
     int value;
 
     if (n == 0) {
@@ -63,16 +57,14 @@ int ez_atoi(uint8_t* line, size_t n)
     return value;
 }
 
-static void ez_skip_space(const char** str, size_t* len)
-{
+static void ez_skip_space(const char** str, size_t* len) {
     while (*len > 0 && isspace(**str)) {
         (*str)++;
         (*len)--;
     }
 }
 
-bool ez_strtoull_len(const char* str, uint64_t* out, size_t len)
-{
+bool ez_strtoull_len(const char* str, uint64_t* out, size_t len) {
     *out = 0ULL;
 
     ez_skip_space(&str, &len);
@@ -99,8 +91,7 @@ bool ez_strtoull_len(const char* str, uint64_t* out, size_t len)
     }
 }
 
-bool ez_strtoull(const char* str, uint64_t* out)
-{
+bool ez_strtoull(const char* str, uint64_t* out) {
     char* endptr;
     unsigned long long ull;
 
@@ -133,8 +124,7 @@ bool ez_strtoull(const char* str, uint64_t* out)
     return false;
 }
 
-bool ez_strtoll(const char* str, int64_t* out)
-{
+bool ez_strtoll(const char* str, int64_t* out) {
     char* endptr;
     long long ll;
 
@@ -155,8 +145,7 @@ bool ez_strtoll(const char* str, int64_t* out)
     return false;
 }
 
-bool ez_strtoul(const char* str, uint32_t* out)
-{
+bool ez_strtoul(const char* str, uint32_t* out) {
     char* endptr;
     unsigned long l;
 
@@ -189,8 +178,7 @@ bool ez_strtoul(const char* str, uint32_t* out)
     return false;
 }
 
-bool ez_strtol(const char* str, int32_t* out)
-{
+bool ez_strtol(const char* str, int32_t* out) {
     char* endptr;
     long l;
 
@@ -211,8 +199,7 @@ bool ez_strtol(const char* str, int32_t* out)
     return false;
 }
 
-bool ez_str2oct(const char* str, int32_t* out)
-{
+bool ez_str2oct(const char* str, int32_t* out) {
     char* endptr;
     long l;
 
@@ -233,8 +220,7 @@ bool ez_str2oct(const char* str, int32_t* out)
     return false;
 }
 
-size_t ez_read_file(const char* file_name, uint8_t* buf, size_t len)
-{
+size_t ez_read_file(const char* file_name, uint8_t* buf, size_t len) {
     ssize_t size = 0;
     int fd = open(file_name, O_RDONLY, 0644);
     if (fd > 0) {

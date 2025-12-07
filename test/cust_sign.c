@@ -5,17 +5,14 @@
 #include <signal.h>
 #include <string.h>
 
-static struct ez_signal cust_signals[] = {
-    { SIGHUP, 0, "SIGHUP", NULL },
-    { SIGINT, 0, "SIGINT", signal_quit_handler },
-    { SIGPIPE, 0, "SIGPIPE", NULL },
-    { SIGQUIT, 0, "SIGQUIT", signal_quit_handler },
-    { SIGTERM, 0, "SIGTERM", signal_quit_handler },
-    { 0, 0, "NULL", NULL }
-};
+static struct ez_signal cust_signals[] = {{SIGHUP, 0, "SIGHUP", NULL},
+                                          {SIGINT, 0, "SIGINT", signal_quit_handler},
+                                          {SIGPIPE, 0, "SIGPIPE", NULL},
+                                          {SIGQUIT, 0, "SIGQUIT", signal_quit_handler},
+                                          {SIGTERM, 0, "SIGTERM", signal_quit_handler},
+                                          {0, 0, "NULL", NULL}};
 
-static void dispatch_signal_handler(int signo)
-{
+static void dispatch_signal_handler(int signo) {
     struct ez_signal* sig;
     for (sig = cust_signals; sig->signo != 0; sig++) {
         if (sig->signo == signo && sig->handler != NULL) {
@@ -29,8 +26,7 @@ find_ez_sig:
     sig->handler(sig);
 }
 
-void cust_signal_init(void)
-{
+void cust_signal_init(void) {
     int status;
     struct ez_signal* sig;
     struct sigaction sa;

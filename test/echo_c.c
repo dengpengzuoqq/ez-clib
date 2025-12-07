@@ -1,19 +1,19 @@
-#include <stdlib.h>
+#include <ez_event.h>
+#include <ez_log.h>
+#include <ez_net.h>
+#include <poll.h>
 #include <string.h>
 #include <unistd.h>
-#include <poll.h>
 
-#include <ez_net.h>
-#include <ez_log.h>
-#include <ez_event.h>
 #include "cust_sign.h"
 
 int sig_flag = 0;
-char help[] = "help   - help \n"
-              "close  - client active close client socket\n"
-              "exit   - client exit.\n"
-              "send   - client send 16 bytes data.\n"
-              "recv   - client recv data.\n";
+char help[] =
+    "help   - help \n"
+    "close  - client active close client socket\n"
+    "exit   - client exit.\n"
+    "send   - client send 16 bytes data.\n"
+    "recv   - client recv data.\n";
 
 void signal_quit_handler(struct ez_signal *sig) { sig_flag = 1; }
 
@@ -29,7 +29,7 @@ int read_char_from_stdin(char *buf, size_t bufsize) {
             buf[nread] = '\0';
             --nread;
         }
-        return (int) nread;
+        return (int)nread;
     }
     return 0;
 }
@@ -67,8 +67,7 @@ void wait_quit(int c) {
 
         r = read_char_from_stdin(cmd, 16);
 
-        if (sig_flag == 1)
-            break;
+        if (sig_flag == 1) break;
 
         if (r <= 0) {
             continue;

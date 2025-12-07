@@ -52,4 +52,4 @@
 
 #endif
 
-#endif // EZ_CUTIL_EZ_ATOMIC_H
+#endif  // EZ_CUTIL_EZ_ATOMIC_H

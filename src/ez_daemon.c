@@ -7,21 +7,20 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-int ez_daemonize(int nochdir, int noclose)
-{
+int ez_daemonize(int nochdir, int noclose) {
     int fd;
     int pid;
 
     pid = fork();
     switch (pid) {
-    case -1:
-        return (-1);
-    case 0:
-        break;
-    default:
-        // parent process exit, but not close parent open resources.
-        // let childrent safe go ....
-        _exit(EXIT_SUCCESS);
+        case -1:
+            return (-1);
+        case 0:
+            break;
+        default:
+            // parent process exit, but not close parent open resources.
+            // let childrent safe go ....
+            _exit(EXIT_SUCCESS);
     }
 
     if (setsid() == -1) /* become session leader */
@@ -35,13 +34,13 @@ int ez_daemonize(int nochdir, int noclose)
     /* 2nd fork turns child into a non-session leader: cannot acquire terminal */
     pid = fork();
     switch (pid) {
-    case -1:
-        return -1;
-    case 0:
-        break;
-    default:
-        /* 1st child terminates */
-        _exit(EXIT_SUCCESS);
+        case -1:
+            return -1;
+        case 0:
+            break;
+        default:
+            /* 1st child terminates */
+            _exit(EXIT_SUCCESS);
     }
 
     /* change working directory */

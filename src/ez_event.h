@@ -12,11 +12,7 @@
 /* 结构定义 */
 typedef struct ez_event_loop_s ez_event_loop_t;
 
-typedef enum {
-    AE_NONE = 0x0,
-    AE_READABLE = 0x1,
-    AE_WRITABLE = 0x2
-} EVENT_MASK;
+typedef enum { AE_NONE = 0x0, AE_READABLE = 0x1, AE_WRITABLE = 0x2 } EVENT_MASK;
 
 typedef void (*ezFileProc)(ez_event_loop_t* eventLoop, int fd, void* clientData, int mask);
 typedef int (*ezTimeProc)(ez_event_loop_t* eventLoop, int64_t timeId, void* clientData);

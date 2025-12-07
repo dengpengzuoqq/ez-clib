@@ -1,21 +1,20 @@
 
+#include <fcntl.h>
+#include <inttypes.h>
+#include <libaio.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <unistd.h>
-#include <inttypes.h>
-
-#include <libaio.h>
-#include <sys/types.h>
-#include <sys/stat.h>
-#include <fcntl.h>
-#include <sys/eventfd.h>
 #include <sys/epoll.h>
+#include <sys/eventfd.h>
+#include <sys/stat.h>
+#include <sys/types.h>
+#include <unistd.h>
 
-#define TEST_FILE   "aio_test_file"
-#define NUM_EVENTS  1
+#define TEST_FILE "aio_test_file"
+#define NUM_EVENTS 1
 
-#define ALIGN_SIZE  512
-#define RD_WR_SIZE  1024
+#define ALIGN_SIZE 512
+#define RD_WR_SIZE 1024
 
 struct custom_iocb {
     struct iocb iocb;
@@ -72,11 +71,10 @@ void aio_callback(io_context_t ctx, struct iocb *iocb, long res, long res2) {
     }
     // void *buf = iocb->u.c.buf;
 
-    struct custom_iocb *iocbp = (struct custom_iocb *) iocb;
-    fprintf(stdout,
-            "nth_request: %d, request_type: %s, offset: %lld, length: %lu, res: %ld, res2: %ld\n",
-            iocbp->nth_request, (iocb->aio_lio_opcode == IO_CMD_PREAD) ? "READ" : "WRITE",
-            iocb->u.c.offset, iocb->u.c.nbytes, res, res2);
+    struct custom_iocb *iocbp = (struct custom_iocb *)iocb;
+    fprintf(stdout, "nth_request: %d, request_type: %s, offset: %lld, length: %lu, res: %ld, res2: %ld\n",
+            iocbp->nth_request, (iocb->aio_lio_opcode == IO_CMD_PREAD) ? "READ" : "WRITE", iocb->u.c.offset,
+            iocb->u.c.nbytes, res, res2);
 }
 
 int main(int argc, char *argv[]) {
@@ -159,7 +157,7 @@ int main(int argc, char *argv[]) {
             return 10;
         }
 
-        printf("finished io number: %"PRIu64"\n", finished_aio);
+        printf("finished io number: %" PRIu64 "\n", finished_aio);
 
         while (finished_aio > 0) {
             tms.tv_sec = 0;

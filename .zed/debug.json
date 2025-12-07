@@ -7,7 +7,9 @@
     "label": "Debug echo_svr",
     "build": {
       "command": "make",
-      "args": ["-j4"],
+      "args": [
+        "-j4"
+      ],
       "cwd": "$ZED_WORKTREE_ROOT/build"
     },
     "program": "$ZED_WORKTREE_ROOT/bin/echo_svr",

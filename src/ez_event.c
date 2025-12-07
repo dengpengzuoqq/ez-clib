@@ -1,17 +1,17 @@
 #include "ez_event.h"
 
+#include <stddef.h>
+#include <string.h>
+#include <sys/time.h>
+#include <sys/types.h>
+#include <time.h>
+
 #include "ez_list.h"
 #include "ez_log.h"
 #include "ez_macro.h"
 #include "ez_malloc.h"
 #include "ez_rbtree.h"
 #include "ez_util.h"
-
-#include <string.h>
-#include <stddef.h>
-#include <sys/time.h>
-#include <sys/types.h>
-#include <time.h>
 
 /* File event structure */
 typedef struct ez_file_event_s {
@@ -52,15 +52,15 @@ typedef struct ez_fired_event_s {
 typedef struct ez_event_api_s {
     char *name;
 
-    int  (*create)(ez_event_loop_t *eventLoop);
+    int (*create)(ez_event_loop_t *eventLoop);
     void (*delete)(ez_event_loop_t *eventLoop);
 
     void (*before)(ez_event_loop_t *eventLoop);
-    int  (*do_poll)(ez_event_loop_t *eventLoop, int timeout);
+    int (*do_poll)(ez_event_loop_t *eventLoop, int timeout);
     void (*after)(ez_event_loop_t *eventLoop);
 
     void (*stop_poll)(ez_event_loop_t *eventLoop);
-    int  (*add_event)(ez_event_loop_t *eventLoop, int fd, int mask, int oldmask);
+    int (*add_event)(ez_event_loop_t *eventLoop, int fd, int mask, int oldmask);
     void (*del_event)(ez_event_loop_t *eventLoop, int fd, int delmask, int oldmask);
 } ez_event_api_t;
 
@@ -70,9 +70,9 @@ struct ez_event_loop_s {
     ez_event_api_t *api;
 
     int stop;
-    int size;               /* max number of file descriptors tracked */
-    int count;              /* add file | time event count */
-    ez_rbtree_t rbtree_events; /* rbtree file events */
+    int size;                         /* max number of file descriptors tracked */
+    int count;                        /* add file | time event count */
+    ez_rbtree_t rbtree_events;        /* rbtree file events */
     ez_rbtree_node_t rbnode_sentinel; /* rbtree sentinel node */
 
     time_t last_time;        /* Used to detect system clock skew */
@@ -100,28 +100,26 @@ static int file_event_compare_proc(ez_rbtree_node_t *newNode, ez_rbtree_node_t *
 }
 
 static int file_event_find_compare_proc(ez_rbtree_node_t *node, void *find_args) {
-    int fd = *((int *) find_args);
+    int fd = *((int *)find_args);
     ez_file_event_t *fe = cast_to_file_event(node);
     return fe->fd == fd ? 0 : (fe->fd > fd ? 1 : -1);
 }
 
 static ez_file_event_t *ez_fund_file_event(ez_event_loop_t *eventLoop, int fd) {
-    ez_rbtree_node_t *n = rbtree_find_node(&eventLoop->rbtree_events, file_event_find_compare_proc, (void *) &fd);
+    ez_rbtree_node_t *n = rbtree_find_node(&eventLoop->rbtree_events, file_event_find_compare_proc, (void *)&fd);
     return n == NULL ? NULL : cast_to_file_event(n);
 }
 
 ez_event_loop_t *ez_create_event_loop(int setsize) {
     ez_event_loop_t *eventLoop = NULL;
 
-    eventLoop = (ez_event_loop_t *) ez_malloc(sizeof(ez_event_loop_t));
-    if (!eventLoop)
-        goto err;
+    eventLoop = (ez_event_loop_t *)ez_malloc(sizeof(ez_event_loop_t));
+    if (!eventLoop) goto err;
 
     rbtree_init(&eventLoop->rbtree_events, &eventLoop->rbnode_sentinel, file_event_compare_proc);
 
-    eventLoop->fired = (ez_fired_event_t *) ez_malloc(sizeof(ez_fired_event_t) * setsize);
-    if (eventLoop->fired == NULL)
-        goto err;
+    eventLoop->fired = (ez_fired_event_t *)ez_malloc(sizeof(ez_fired_event_t) * setsize);
+    if (eventLoop->fired == NULL) goto err;
 
     init_list_head(&eventLoop->time_events);
 
@@ -135,11 +133,10 @@ ez_event_loop_t *ez_create_event_loop(int setsize) {
 
     log_info("create event loop module [%s]...", eventLoop->api->name);
 
-    if (eventLoop->api->create(eventLoop) != AE_OK)
-        goto err;
+    if (eventLoop->api->create(eventLoop) != AE_OK) goto err;
 
     return eventLoop;
-    err:
+err:
     if (eventLoop) {
         ez_free(eventLoop->fired);
         ez_free(eventLoop);
@@ -152,8 +149,7 @@ void ez_delete_event_loop(ez_event_loop_t *eventLoop) {
     ez_file_event_t *e;
     ez_time_event_t *t;
 
-    if (!eventLoop)
-        return;
+    if (!eventLoop) return;
 
     eventLoop->api->delete(eventLoop);
 
@@ -178,15 +174,12 @@ void ez_delete_event_loop(ez_event_loop_t *eventLoop) {
 }
 
 void ez_stop_event_loop(ez_event_loop_t *eventLoop) {
-    if (!eventLoop)
-        return;
+    if (!eventLoop) return;
     eventLoop->api->stop_poll(eventLoop);
 }
 
-int ez_create_file_event(ez_event_loop_t *eventLoop, int fd, EVENT_MASK mask,
-                         ezFileProc proc, void *clientData) {
-    if (mask == AE_NONE)
-        return AE_ERR;
+int ez_create_file_event(ez_event_loop_t *eventLoop, int fd, EVENT_MASK mask, ezFileProc proc, void *clientData) {
+    if (mask == AE_NONE) return AE_ERR;
 
     ez_file_event_t *fe = ez_fund_file_event(eventLoop, fd);
     int oldmask;
@@ -194,8 +187,7 @@ int ez_create_file_event(ez_event_loop_t *eventLoop, int fd, EVENT_MASK mask,
 
     if (fe == NULL) {
         if (eventLoop->count >= eventLoop->size) {
-            log_error("event loop create file event count's over size:%d !",
-                      eventLoop->size);
+            log_error("event loop create file event count's over size:%d !", eventLoop->size);
             return AE_ERR;
         }
         fe = ez_malloc(sizeof(ez_file_event_t));
@@ -215,7 +207,7 @@ int ez_create_file_event(ez_event_loop_t *eventLoop, int fd, EVENT_MASK mask,
         oldmask = fe->mask;
     }
 
-    if (eventLoop->api->add_event(eventLoop, fd, (int) mask, oldmask) == -1) {
+    if (eventLoop->api->add_event(eventLoop, fd, (int)mask, oldmask) == -1) {
         if (is_new) {
             ez_free(fe);
         }
@@ -235,8 +227,7 @@ int ez_create_file_event(ez_event_loop_t *eventLoop, int fd, EVENT_MASK mask,
             fe->wfileProc = proc;
 
         if (clientData != NULL && fe->clientData != clientData) {
-            log_warn("file fd:%d add new mask  event's proc args not same!",
-                     fe->fd);
+            log_warn("file fd:%d add new mask  event's proc args not same!", fe->fd);
             fe->clientData = clientData;
         }
     }
@@ -245,15 +236,13 @@ int ez_create_file_event(ez_event_loop_t *eventLoop, int fd, EVENT_MASK mask,
 }
 
 void ez_delete_file_event(ez_event_loop_t *eventLoop, int fd, EVENT_MASK mask) {
-    if (fd >= eventLoop->size)
-        return;
+    if (fd >= eventLoop->size) return;
     ez_file_event_t *fe = ez_fund_file_event(eventLoop, fd);
-    if (fe == NULL || fe->mask == AE_NONE)
-        return;
+    if (fe == NULL || fe->mask == AE_NONE) return;
 
-    eventLoop->api->del_event(eventLoop, fd, (int) mask, fe->mask);
+    eventLoop->api->del_event(eventLoop, fd, (int)mask, fe->mask);
     // 取反留下其他的mask
-    fe->mask = fe->mask & (~(int) mask);
+    fe->mask = fe->mask & (~(int)mask);
     if (fe->mask == AE_NONE) {
         rbtree_delete(&eventLoop->rbtree_events, &fe->rb_node);
         --(eventLoop->count);
@@ -282,8 +271,7 @@ static void insert_time_event_list(list_head_t *first, list_head_t *end, ez_time
 int64_t ez_create_time_event(ez_event_loop_t *eventLoop, int64_t period, ezTimeProc proc, void *clientData) {
     int64_t id = eventLoop->time_id++;
     ez_time_event_t *te = ez_malloc(sizeof(*te));
-    if (te == NULL)
-        return AE_ERR;
+    if (te == NULL) return AE_ERR;
 
     te->id = id;
     te->timeProc = proc;
@@ -314,8 +302,7 @@ void ez_delete_time_event(ez_event_loop_t *eventLoop, int64_t id) {
 #define AE_ALL_EVENTS (AE_FILE_EVENTS | AE_TIME_EVENTS)
 
 void ez_run_event_loop(ez_event_loop_t *eventLoop) {
-    if (!eventLoop)
-        return;
+    if (!eventLoop) return;
     eventLoop->stop = 0;
     if (eventLoop->api->before) {
         eventLoop->api->before(eventLoop);
@@ -408,8 +395,7 @@ static int ez_process_events(ez_event_loop_t *eventLoop, int flags) {
     int processed = 0, numevents;
 
     /* Nothing to do? return ASAP */
-    if (!(flags & AE_TIME_EVENTS) && !(flags & AE_FILE_EVENTS))
-        return 0;
+    if (!(flags & AE_TIME_EVENTS) && !(flags & AE_FILE_EVENTS)) return 0;
 
     /**
      * Note that we want call select() even if there are no
@@ -429,9 +415,8 @@ static int ez_process_events(ez_event_loop_t *eventLoop, int flags) {
             }
         }
         if (shortest != NULL) {
-            tvp = (int) (shortest->when_ms - mstime());
-            if (tvp < 0)
-                tvp = 100;
+            tvp = (int)(shortest->when_ms - mstime());
+            if (tvp < 0) tvp = 100;
         } else {
             tvp = -1;  // wait for block
         }
@@ -453,8 +438,7 @@ static int ez_process_events(ez_event_loop_t *eventLoop, int flags) {
     }
 
     /* Check time events */
-    if (flags & AE_TIME_EVENTS)
-        processed += process_time_events(eventLoop);
+    if (flags & AE_TIME_EVENTS) processed += process_time_events(eventLoop);
 
     return processed; /* return the number of processed file/time events */
 }
