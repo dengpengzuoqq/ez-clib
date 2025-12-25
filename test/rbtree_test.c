@@ -1,21 +1,21 @@
 #include <ez_bytebuf.h>
 #include <ez_test.h>
 #include <immintrin.h>
-#include <stdint.h>
+#include <ez_aes.h>
 
-void add_arrays_avx256(int len, int64_t* a, int64_t* b, int64_t* result) {
+void add_arrays_avx256(int len, int64_t *a, int64_t *b, int64_t *result) {
     int end = len & (~3);
     int i = 0;
     for (; i < end; i += 4) {
         // 加载数组到512位向量寄存器
-        __m256i vec_a = _mm256_loadu_si256((const __m256i*)(a + i));
-        __m256i vec_b = _mm256_loadu_si256((const __m256i*)(b + i));
+        __m256i vec_a = _mm256_loadu_si256((const __m256i *) (a + i));
+        __m256i vec_b = _mm256_loadu_si256((const __m256i *) (b + i));
 
         // 执行向量加法
         __m256i vec_result = _mm256_add_epi64(vec_a, vec_b);
 
         // 将结果存储到result数组
-        _mm256_storeu_si256((__m256i*)(result + i), vec_result);
+        _mm256_storeu_si256((__m256i *) (result + i), vec_result);
     }
     for (; i < len; i++) {
         result[i] = a[i] + b[i];
@@ -31,7 +31,7 @@ TEST(test, simd) {
 }
 
 TEST(test, bg_rw) {
-    bytebuf_t* buf = new_bytebuf(64);
+    bytebuf_t *buf = new_bytebuf(64);
     bytebuf_write_int8(buf, 0x1f);
     bytebuf_write_int16(buf, 0x2f3f);
     bytebuf_write_int32(buf, 0x4f5f6f7f);
@@ -56,7 +56,7 @@ TEST(test, bg_rw) {
 }
 
 TEST(test, le_rw) {
-    bytebuf_t* buf = new_bytebuf(64);
+    bytebuf_t *buf = new_bytebuf(64);
     bytebuf_write_int16_le(buf, 0x2f3f);
     bytebuf_write_int32_le(buf, 0x4f5f6f7f);
     bytebuf_write_int64_le(buf, 0x8f9f00008f9f0000);
@@ -86,11 +86,66 @@ TEST(test, le_rw) {
     free_bytebuf(buf);
 }
 
-int main(int argc, char** argv) {
+int hex_str_to_bytes(const char *hex, uint8_t *out, size_t outLen) {
+    size_t i = 0;
+    while (*hex) {
+        /* 高 4 位 */
+        unsigned char h = 0;
+        if (hex[0] >= '0' && hex[0] <= '9') h = hex[0] - '0';
+        else if (hex[0] >= 'a' && hex[0] <= 'f') h = hex[0] - 'a' + 10;
+        else if (hex[0] >= 'A' && hex[0] <= 'F') h = hex[0] - 'A' + 10;
+        else return -1;
+
+        /* 低 4 位 */
+        unsigned char l = 0;
+        if (hex[1] >= '0' && hex[1] <= '9') l = hex[1] - '0';
+        else if (hex[1] >= 'a' && hex[1] <= 'f') l = hex[1] - 'a' + 10;
+        else if (hex[1] >= 'A' && hex[1] <= 'F') l = hex[1] - 'A' + 10;
+        else return -1;
+
+        if (i >= outLen) /* 缓冲区不足 */
+            return -1;
+
+        out[i++] = (h << 4) | l;
+        hex += 2;
+    }
+    return (int) i; /* 返回实际写入的字节数 */
+}
+
+TEST(test, aes) {
+    uint8_t pk[AES128_KEY_SIZE];
+    hex_str_to_bytes("2b7e151628aed2a6abf7158809cf4f3c", &pk[0], AES128_KEY_SIZE);
+
+    AES_KEY key;
+    aes_set_encrypt_key(&key, pk, AES128_KEY_SIZE);
+
+    /*
+    ECB-AES128
+    ----------
+
+      plain-text:
+        6bc1bee22e409f96e93d7e117393172a
+        ae2d8a571e03ac9c9eb76fac45af8e51
+        30c81c46a35ce411e5fbc1191a0a52ef
+        f69f2445df4f9b17ad2b417be66c3710
+
+      key:
+        2b7e151628aed2a6abf7158809cf4f3c
+
+      resulting cipher
+        3ad77bb40d7a3660a89ecaf32466ef97
+        f5d3d58503b9699de785895a96fdbaaf
+        43b1cd7f598ece23881b00e3ed030688
+        7b0c785e27e8ad3f8223207104725dd4
+    */
+}
+
+int main(int argc, char **argv) {
     init_default_suite();
     SUITE_ADD_TEST(test, bg_rw);
     SUITE_ADD_TEST(test, le_rw);
     SUITE_ADD_TEST(test, simd);
+    SUITE_ADD_TEST(test, aes);
     run_default_suite();
     return 0;
 }

@@ -45,7 +45,7 @@ static const uint8_t Rcon[11] = {
   0x8d, 0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80, 0x1b, 0x36,
 };
 
-inline  uint32_t sub_word(uint32_t A)
+static inline  uint32_t sub_word(uint32_t A)
 {
 	return	S[(A >> 24) & 0xff] << 24 |
 		S[(A >> 16) & 0xff] << 16 |
@@ -54,7 +54,7 @@ inline  uint32_t sub_word(uint32_t A)
 }
 
 /* (a0,a1,a2,a3) => (a1,a2,a3,a0) */
-inline uint32_t rot_word(uint32_t A)
+static inline uint32_t rot_word(uint32_t A)
 {
 	#define ROL32(a,n)    (((a)<<(n))|(((a)&0xffffffff)>>(32-(n))))
 	return ROL32(A, 8);
