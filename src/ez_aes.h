@@ -31,3 +31,6 @@ void aes_encrypt(const AES_KEY *key, const uint8_t in[AES_BLOCK_SIZE], uint8_t o
 
 // aes/ecb decrypt
 void aes_decrypt(const AES_KEY *key, const uint8_t in[AES_BLOCK_SIZE], uint8_t out[AES_BLOCK_SIZE]);
+
+// Check if AES-NI instructions are available (returns 1 if supported, 0 otherwise)
+int aes_ni_is_supported(void);

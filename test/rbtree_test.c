@@ -2,6 +2,7 @@
 #include <ez_test.h>
 #include <immintrin.h>
 #include <ez_aes.h>
+#include <ez_log.h>
 
 void add_arrays_avx256(int len, int64_t *a, int64_t *b, int64_t *result) {
     int end = len & (~3);
@@ -113,30 +114,45 @@ int hex_str_to_bytes(const char *hex, uint8_t *out, size_t outLen) {
 }
 
 TEST(test, aes) {
-    uint8_t pk[AES128_KEY_SIZE];
-    hex_str_to_bytes("2b7e151628aed2a6abf7158809cf4f3c", &pk[0], AES128_KEY_SIZE);
+    log_init(LOG_DEBUG, NULL);
+
+    // Check if AES-NI is supported
+    if (aes_ni_is_supported()) {
+        log_info("AES-NI instructions are available and will be used for optimization");
+    } else {
+        log_info("AES-NI instructions not available, using software implementation");
+    }
+
+    uint8_t pk[AES_BLOCK_SIZE];
+    hex_str_to_bytes("2b7e151628aed2a6abf7158809cf4f3c", &pk[0], AES_BLOCK_SIZE);
 
     AES_KEY key;
     aes_set_encrypt_key(&key, pk, AES128_KEY_SIZE);
+    log_hexdump(LOG_INFO, key.rk, sizeof(key.rk)/sizeof(key.rk[0]), "AES_encrypt_KEY");
+
+    uint8_t src[16];
+    hex_str_to_bytes("6bc1bee22e409f96e93d7e117393172a", &src[0], 16);
+    log_hexdump(LOG_INFO, src, 16, "SRC");
+
+    uint8_t dst[16];
+    aes_encrypt(&key, src, dst);
+    log_hexdump(LOG_INFO, dst, 16, "DST");
 
     /*
-    ECB-AES128
+    https://www.toolhelper.cn/SymmetricEncryption/AES
+
+    AES/ECB/128
     ----------
-
-      plain-text:
-        6bc1bee22e409f96e93d7e117393172a
-        ae2d8a571e03ac9c9eb76fac45af8e51
-        30c81c46a35ce411e5fbc1191a0a52ef
-        f69f2445df4f9b17ad2b417be66c3710
-
       key:
         2b7e151628aed2a6abf7158809cf4f3c
 
+      plain-text:
+        6bc1bee22e409f96e93d7e117393172aae2d8a571e03ac9c9eb76fac45af8e51
+        30c81c46a35ce411e5fbc1191a0a52eff69f2445df4f9b17ad2b417be66c3710
+
       resulting cipher
-        3ad77bb40d7a3660a89ecaf32466ef97
-        f5d3d58503b9699de785895a96fdbaaf
-        43b1cd7f598ece23881b00e3ed030688
-        7b0c785e27e8ad3f8223207104725dd4
+        3ad77bb40d7a3660a89ecaf32466ef97f5d3d58503b9699de785895a96fdbaaf
+        43b1cd7f598ece23881b00e3ed0306887b0c785e27e8ad3f8223207104725dd4
     */
 }
 

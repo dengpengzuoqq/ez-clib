@@ -1,4 +1,4 @@
-set(CMAKE_C_FLAGS "-mavx2")
+set(CMAKE_C_FLAGS "-mavx2 -maes")
 
 #add_definitions(-D_GNU_SOURCES)
 #add_definitions(-D_GNU_SOURCES -DUSE_JEMALLOC)
