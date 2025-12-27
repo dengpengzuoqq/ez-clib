@@ -1,140 +1,8 @@
 #include <string.h>
 #include <stdlib.h>
-#include <cpuid.h>
-
-#include <immintrin.h>
-
 #include "ez_aes.h"
 
-static int has_aes_ni(void) {
-    unsigned int eax, ebx, ecx, edx;
-    if (__get_cpuid(1, &eax, &ebx, &ecx, &edx)) {
-        return (ecx & bit_AES) != 0;
-    }
-    return 0;
-}
-
-static void aes_ni_encrypt(const AES_KEY *key, const uint8_t *in, uint8_t *out) {
-    __m128i data = _mm_loadu_si128((const __m128i *) in);
-    __m128i key_data;
-
-    /* Initial round key addition */
-    key_data = _mm_loadu_si128((const __m128i *) key->rk);
-    data = _mm_xor_si128(data, key_data);
-
-    /* Main rounds */
-    for (int i = 1; i < key->rounds; i++) {
-        key_data = _mm_loadu_si128((const __m128i *) (key->rk + 4 * i));
-        data = _mm_aesenc_si128(data, key_data);
-    }
-
-    /* Final round */
-    key_data = _mm_loadu_si128((const __m128i *) (key->rk + 4 * key->rounds));
-    data = _mm_aesenclast_si128(data, key_data);
-
-    _mm_storeu_si128((__m128i *) out, data);
-}
-
-static void aes_ni_decrypt(const AES_KEY *key, const uint8_t *in, uint8_t *out) {
-    __m128i data = _mm_loadu_si128((const __m128i *) in);
-    __m128i key_data;
-
-    /* Initial round key addition */
-    key_data = _mm_loadu_si128((const __m128i *) key->rk);
-    data = _mm_xor_si128(data, key_data);
-
-    /* Main rounds */
-    for (int i = 1; i < key->rounds; i++) {
-        key_data = _mm_loadu_si128((const __m128i *) (key->rk + 4 * i));
-        data = _mm_aesdec_si128(data, key_data);
-    }
-
-    /* Final round */
-    key_data = _mm_loadu_si128((const __m128i *) (key->rk + 4 * key->rounds));
-    data = _mm_aesdeclast_si128(data, key_data);
-
-    _mm_storeu_si128((__m128i *) out, data);
-}
-
-static int aes_ni_available = 0;
-static int aes_ni_checked = 0;
-
-inline int aes_ni_is_supported(void) {
-    if (!aes_ni_checked) {
-        aes_ni_available = has_aes_ni();
-        aes_ni_checked = 1;
-    }
-    return aes_ni_available;
-}
-
-static int aes_ni_set_encrypt_key_128(AES_KEY *aes_key, const uint8_t *key) {
-    __m128i key_schedule[11];
-    __m128i temp;
-
-    aes_key->rounds = AES128_ROUNDS;
-
-    key_schedule[0] = _mm_loadu_si128((const __m128i *) key);
-    _mm_storeu_si128((__m128i *) aes_key->rk, key_schedule[0]);
-
-    // Round 1
-    temp = key_schedule[0];
-    temp = _mm_aeskeygenassist_si128(temp, 0x01);
-    temp = _mm_shuffle_epi32(temp, 0xff);
-    key_schedule[1] = _mm_xor_si128(key_schedule[0], _mm_slli_si128(key_schedule[0], 4));
-    key_schedule[1] = _mm_xor_si128(key_schedule[1], _mm_slli_si128(key_schedule[1], 4));
-    key_schedule[1] = _mm_xor_si128(key_schedule[1], _mm_slli_si128(key_schedule[1], 4));
-    key_schedule[1] = _mm_xor_si128(key_schedule[1], temp);
-    _mm_storeu_si128((__m128i *) (aes_key->rk + 4), key_schedule[1]);
-
-    // Round 2
-    temp = key_schedule[1];
-    temp = _mm_aeskeygenassist_si128(temp, 0x02);
-    temp = _mm_shuffle_epi32(temp, 0xff);
-    key_schedule[2] = _mm_xor_si128(key_schedule[1], _mm_slli_si128(key_schedule[1], 4));
-    key_schedule[2] = _mm_xor_si128(key_schedule[2], _mm_slli_si128(key_schedule[2], 4));
-    key_schedule[2] = _mm_xor_si128(key_schedule[2], _mm_slli_si128(key_schedule[2], 4));
-    key_schedule[2] = _mm_xor_si128(key_schedule[2], temp);
-    _mm_storeu_si128((__m128i *) (aes_key->rk + 8), key_schedule[2]);
-
-    // Round 3
-    temp = key_schedule[2];
-    temp = _mm_aeskeygenassist_si128(temp, 0x04);
-    temp = _mm_shuffle_epi32(temp, 0xff);
-    key_schedule[3] = _mm_xor_si128(key_schedule[2], _mm_slli_si128(key_schedule[2], 4));
-    key_schedule[3] = _mm_xor_si128(key_schedule[3], _mm_slli_si128(key_schedule[3], 4));
-    key_schedule[3] = _mm_xor_si128(key_schedule[3], _mm_slli_si128(key_schedule[3], 4));
-    key_schedule[3] = _mm_xor_si128(key_schedule[3], temp);
-    _mm_storeu_si128((__m128i *) (aes_key->rk + 12), key_schedule[3]);
-
-    // Continue with remaining rounds...
-    for (int i = 4; i <= 10; i++) {
-        temp = key_schedule[i - 1];
-        switch (i) {
-            case 4: temp = _mm_aeskeygenassist_si128(temp, 0x08);
-                break;
-            case 5: temp = _mm_aeskeygenassist_si128(temp, 0x10);
-                break;
-            case 6: temp = _mm_aeskeygenassist_si128(temp, 0x20);
-                break;
-            case 7: temp = _mm_aeskeygenassist_si128(temp, 0x40);
-                break;
-            case 8: temp = _mm_aeskeygenassist_si128(temp, 0x80);
-                break;
-            case 9: temp = _mm_aeskeygenassist_si128(temp, 0x1b);
-                break;
-            case 10: temp = _mm_aeskeygenassist_si128(temp, 0x36);
-                break;
-        }
-        temp = _mm_shuffle_epi32(temp, 0xff);
-        key_schedule[i] = _mm_xor_si128(key_schedule[i - 1], _mm_slli_si128(key_schedule[i-1], 4));
-        key_schedule[i] = _mm_xor_si128(key_schedule[i], _mm_slli_si128(key_schedule[i], 4));
-        key_schedule[i] = _mm_xor_si128(key_schedule[i], _mm_slli_si128(key_schedule[i], 4));
-        key_schedule[i] = _mm_xor_si128(key_schedule[i], temp);
-        _mm_storeu_si128((__m128i *) (aes_key->rk + 4 * i), key_schedule[i]);
-    }
-
-    return 1;
-}
+#include "ez_aes_ni.c"
 
 static const uint8_t S[256] = {
     0x63, 0x7c, 0x77, 0x7b, 0xf2, 0x6b, 0x6f, 0xc5, 0x30, 0x01, 0x67, 0x2b, 0xfe, 0xd7, 0xab, 0x76,
@@ -178,7 +46,7 @@ static const uint8_t Rcon[11] = {
     0x8d, 0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80, 0x1b, 0x36,
 };
 
-static inline uint32_t sub_word(uint32_t A) {
+static __inline uint32_t sub_word(uint32_t A) {
     return S[(A >> 24) & 0xff] << 24 |
            S[(A >> 16) & 0xff] << 16 |
            S[(A >> 8) & 0xff] << 8 |
@@ -186,26 +54,12 @@ static inline uint32_t sub_word(uint32_t A) {
 }
 
 /* (a0,a1,a2,a3) => (a1,a2,a3,a0) */
-static inline uint32_t rot_word(uint32_t A) {
+static __inline uint32_t rot_word(uint32_t A) {
 #define ROL32(a,n)    (((a)<<(n))|(((a)&0xffffffff)>>(32-(n))))
     return ROL32(A, 8);
 }
 
 int aes_set_encrypt_key(AES_KEY *aes_key, const uint8_t *key, size_t keylen) {
-    if (aes_ni_available) {
-        switch (keylen) {
-            case AES128_KEY_SIZE:
-                return aes_ni_set_encrypt_key_128(aes_key, key);
-            case AES192_KEY_SIZE:
-            case AES256_KEY_SIZE:
-                /* For AES-192/256, fall back to software implementation */
-                break;
-
-            default:
-                return 0;
-        }
-    }
-
 #define GETU32(p) 	((uint32_t)(p)[0] << 24 | (uint32_t)(p)[1] << 16 | (uint32_t)(p)[2] <<  8 | (uint32_t)(p)[3])
     /* Nk: num user key words
      * AES-128	Nk = 4		W[44]
@@ -446,11 +300,6 @@ static void inv_mix_columns(uint8_t S[4][4]) {
 }
 
 void aes_encrypt(const AES_KEY *key, const uint8_t in[16], uint8_t out[16]) {
-    if (aes_ni_available) {
-        aes_ni_encrypt(key, in, out);
-        return;
-    }
-
     uint8_t state[4][4];
     size_t i;
 
@@ -491,12 +340,6 @@ void aes_encrypt(const AES_KEY *key, const uint8_t in[16], uint8_t out[16]) {
 
 
 void aes_decrypt(const AES_KEY *aes_key, const uint8_t in[16], uint8_t out[16]) {
-
-    if (aes_ni_available) {
-        aes_ni_decrypt(aes_key, in, out);
-        return;
-    }
-
     uint8_t state[4][4];
     size_t i;
 
@@ -534,3 +377,4 @@ void aes_decrypt(const AES_KEY *aes_key, const uint8_t in[16], uint8_t out[16]) 
 
     memset(state, 0, sizeof(state));
 }
+

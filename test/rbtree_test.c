@@ -3,6 +3,7 @@
 #include <immintrin.h>
 #include <ez_aes.h>
 #include <ez_log.h>
+#include <string.h>
 
 void add_arrays_avx256(int len, int64_t *a, int64_t *b, int64_t *result) {
     int end = len & (~3);
@@ -116,27 +117,47 @@ int hex_str_to_bytes(const char *hex, uint8_t *out, size_t outLen) {
 TEST(test, aes) {
     log_init(LOG_DEBUG, NULL);
 
-    // Check if AES-NI is supported
-    if (aes_ni_is_supported()) {
-        log_info("AES-NI instructions are available and will be used for optimization");
-    } else {
-        log_info("AES-NI instructions not available, using software implementation");
-    }
-
     uint8_t pk[AES_BLOCK_SIZE];
     hex_str_to_bytes("2b7e151628aed2a6abf7158809cf4f3c", &pk[0], AES_BLOCK_SIZE);
 
+    uint8_t src[32];
+    hex_str_to_bytes("6bc1bee22e409f96e93d7e117393172aae2d8a571e03ac9c9eb76fac45af8e51", &src[0], sizeof(src));
+    log_hexdump(LOG_INFO, src, sizeof(src), "SRC");
+
     AES_KEY key;
-    aes_set_encrypt_key(&key, pk, AES128_KEY_SIZE);
-    log_hexdump(LOG_INFO, key.rk, sizeof(key.rk)/sizeof(key.rk[0]), "AES_encrypt_KEY");
+    if (aes_ni_is_supported()) {
+        log_info("AES-NI instructions are available and will be used for optimization");
 
-    uint8_t src[16];
-    hex_str_to_bytes("6bc1bee22e409f96e93d7e117393172a", &src[0], 16);
-    log_hexdump(LOG_INFO, src, 16, "SRC");
+        aes_ni_128_set_encrypt_key(&key, pk, AES128_KEY_SIZE);
+        log_hexdump(LOG_INFO, key.rk, sizeof(key.rk)/sizeof(key.rk[0]), "AES_ni_encrypt_KEY");
 
-    uint8_t dst[16];
-    aes_encrypt(&key, src, dst);
-    log_hexdump(LOG_INFO, dst, 16, "DST");
+        uint8_t dst[32];
+        aes_ni_128_encrypt(&key, src, dst);
+        log_hexdump(LOG_INFO, dst, sizeof(dst), "DST");
+
+        memset(&key, 0, sizeof(AES_KEY));
+        aes_ni_128_set_decrypt_key(&key, pk, AES128_KEY_SIZE);
+        log_hexdump(LOG_INFO, key.rk, sizeof(key.rk)/sizeof(key.rk[0]), "AES_ni_decrpt_KEY");
+
+        aes_ni_128_decrypt(&key, dst, src);
+        log_hexdump(LOG_INFO, src, sizeof(src), "SRC");
+    } else {
+        log_info("AES-NI instructions not available, using software implementation");
+        aes_set_encrypt_key(&key, pk, AES128_KEY_SIZE);
+        log_hexdump(LOG_INFO, key.rk, sizeof(key.rk)/sizeof(key.rk[0]), "AES_encrypt_KEY");
+
+        uint8_t dst[32];
+        aes_encrypt(&key, src, dst);
+        log_hexdump(LOG_INFO, dst, sizeof(dst), "DST");
+
+        memset(&key, 0, sizeof(AES_KEY));
+        aes_set_decrypt_key(&key, pk, AES128_KEY_SIZE);
+        log_hexdump(LOG_INFO, key.rk, sizeof(key.rk)/sizeof(key.rk[0]), "AES_decrpt_KEY");
+
+        aes_decrypt(&key, dst, src);
+        log_hexdump(LOG_INFO, src, sizeof(src), "SRC");
+    }
+
 
     /*
     https://www.toolhelper.cn/SymmetricEncryption/AES
