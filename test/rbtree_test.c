@@ -1,9 +1,9 @@
+#include <string.h>
 #include <ez_bytebuf.h>
 #include <ez_test.h>
 #include <immintrin.h>
 #include <ez_aes.h>
-#include <ez_log.h>
-#include <string.h>
+#include <ez_util.h>
 
 void add_arrays_avx256(int len, int64_t *a, int64_t *b, int64_t *result) {
     int end = len & (~3);
@@ -88,93 +88,13 @@ TEST(test, le_rw) {
     free_bytebuf(buf);
 }
 
-int hex_str_to_bytes(const char *hex, uint8_t *out, size_t outLen) {
-    size_t i = 0;
-    while (*hex) {
-        /* 高 4 位 */
-        unsigned char h = 0;
-        if (hex[0] >= '0' && hex[0] <= '9') h = hex[0] - '0';
-        else if (hex[0] >= 'a' && hex[0] <= 'f') h = hex[0] - 'a' + 10;
-        else if (hex[0] >= 'A' && hex[0] <= 'F') h = hex[0] - 'A' + 10;
-        else return -1;
+TEST(test, hex) {
+    uint8_t pk[16];
+    ez_hexstr_to_bytes("2b7e151628aed2a6abf7158809cf4f3c", 32, pk, sizeof(pk));
 
-        /* 低 4 位 */
-        unsigned char l = 0;
-        if (hex[1] >= '0' && hex[1] <= '9') l = hex[1] - '0';
-        else if (hex[1] >= 'a' && hex[1] <= 'f') l = hex[1] - 'a' + 10;
-        else if (hex[1] >= 'A' && hex[1] <= 'F') l = hex[1] - 'A' + 10;
-        else return -1;
-
-        if (i >= outLen) /* 缓冲区不足 */
-            return -1;
-
-        out[i++] = (h << 4) | l;
-        hex += 2;
-    }
-    return (int) i; /* 返回实际写入的字节数 */
-}
-
-TEST(test, aes) {
-    log_init(LOG_DEBUG, NULL);
-
-    uint8_t pk[AES_BLOCK_SIZE];
-    hex_str_to_bytes("2b7e151628aed2a6abf7158809cf4f3c", &pk[0], AES_BLOCK_SIZE);
-
-    uint8_t src[32];
-    hex_str_to_bytes("6bc1bee22e409f96e93d7e117393172aae2d8a571e03ac9c9eb76fac45af8e51", &src[0], sizeof(src));
-    log_hexdump(LOG_INFO, src, sizeof(src), "SRC");
-
-    AES_KEY key;
-    if (aes_ni_is_supported()) {
-        log_info("AES-NI instructions are available and will be used for optimization");
-
-        aes_ni_128_set_encrypt_key(&key, pk, AES128_KEY_SIZE);
-        log_hexdump(LOG_INFO, key.rk, sizeof(key.rk)/sizeof(key.rk[0]), "AES_ni_encrypt_KEY");
-
-        uint8_t dst[32];
-        aes_ni_128_encrypt(&key, src, dst);
-        log_hexdump(LOG_INFO, dst, sizeof(dst), "DST");
-
-        memset(&key, 0, sizeof(AES_KEY));
-        aes_ni_128_set_decrypt_key(&key, pk, AES128_KEY_SIZE);
-        log_hexdump(LOG_INFO, key.rk, sizeof(key.rk)/sizeof(key.rk[0]), "AES_ni_decrpt_KEY");
-
-        aes_ni_128_decrypt(&key, dst, src);
-        log_hexdump(LOG_INFO, src, sizeof(src), "SRC");
-    } else {
-        log_info("AES-NI instructions not available, using software implementation");
-        aes_set_encrypt_key(&key, pk, AES128_KEY_SIZE);
-        log_hexdump(LOG_INFO, key.rk, sizeof(key.rk)/sizeof(key.rk[0]), "AES_encrypt_KEY");
-
-        uint8_t dst[32];
-        aes_encrypt(&key, src, dst);
-        log_hexdump(LOG_INFO, dst, sizeof(dst), "DST");
-
-        memset(&key, 0, sizeof(AES_KEY));
-        aes_set_decrypt_key(&key, pk, AES128_KEY_SIZE);
-        log_hexdump(LOG_INFO, key.rk, sizeof(key.rk)/sizeof(key.rk[0]), "AES_decrpt_KEY");
-
-        aes_decrypt(&key, dst, src);
-        log_hexdump(LOG_INFO, src, sizeof(src), "SRC");
-    }
-
-
-    /*
-    https://www.toolhelper.cn/SymmetricEncryption/AES
-
-    AES/ECB/128
-    ----------
-      key:
-        2b7e151628aed2a6abf7158809cf4f3c
-
-      plain-text:
-        6bc1bee22e409f96e93d7e117393172aae2d8a571e03ac9c9eb76fac45af8e51
-        30c81c46a35ce411e5fbc1191a0a52eff69f2445df4f9b17ad2b417be66c3710
-
-      resulting cipher
-        3ad77bb40d7a3660a89ecaf32466ef97f5d3d58503b9699de785895a96fdbaaf
-        43b1cd7f598ece23881b00e3ed0306887b0c785e27e8ad3f8223207104725dd4
-    */
+    char hex[33];
+    memset(hex, 0, 33);
+    ez_bytes_to_hexstr(pk, AES_BLOCK_SIZE, hex, sizeof(hex) - 1);
 }
 
 int main(int argc, char **argv) {
@@ -182,7 +102,7 @@ int main(int argc, char **argv) {
     SUITE_ADD_TEST(test, bg_rw);
     SUITE_ADD_TEST(test, le_rw);
     SUITE_ADD_TEST(test, simd);
-    SUITE_ADD_TEST(test, aes);
+    SUITE_ADD_TEST(test, hex);
     run_default_suite();
     return 0;
 }
