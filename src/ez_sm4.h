@@ -21,7 +21,7 @@ typedef struct
 //   key: SM4密钥结构
 //   ciphertext: 输出密文（16字节）
 // 返回值: 0表示成功，其他值表示失败
-int sm4_encrypt(const uint8_t* plaintext, const sm4_key_t* key, uint8_t* ciphertext);
+int sm4_encrypt(const sm4_key_t* key, const uint8_t* plaintext, uint8_t* ciphertext);
 
 // SM4解密函数
 // 参数:
@@ -29,7 +29,7 @@ int sm4_encrypt(const uint8_t* plaintext, const sm4_key_t* key, uint8_t* ciphert
 //   key: SM4密钥结构
 //   plaintext: 输出明文（16字节）
 // 返回值: 0表示成功，其他值表示失败
-int sm4_decrypt(const uint8_t* ciphertext, const sm4_key_t* key, uint8_t* plaintext);
+int sm4_decrypt(const sm4_key_t* key, const uint8_t* ciphertext, uint8_t* plaintext);
 
 // 初始化SM4密钥
 // 参数:

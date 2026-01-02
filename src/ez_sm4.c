@@ -176,7 +176,7 @@ void sm4_key_cleanup(sm4_key_t* key) {
 }
 
 // SM4加密函数
-int sm4_encrypt(const uint8_t* plaintext, const sm4_key_t* key, uint8_t* ciphertext) {
+int sm4_encrypt(const sm4_key_t* key, const uint8_t* plaintext, uint8_t* ciphertext) {
     if (!plaintext || !key || !ciphertext) {
         return -1;
     }
@@ -200,7 +200,7 @@ int sm4_encrypt(const uint8_t* plaintext, const sm4_key_t* key, uint8_t* ciphert
 }
 
 // SM4解密函数
-int sm4_decrypt(const uint8_t* ciphertext, const sm4_key_t* key, uint8_t* plaintext) {
+int sm4_decrypt(const sm4_key_t* key, const uint8_t* ciphertext, uint8_t* plaintext) {
     if (!ciphertext || !key || !plaintext) {
         return -1;
     }
