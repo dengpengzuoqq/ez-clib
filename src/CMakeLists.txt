@@ -1,4 +1,4 @@
-set(CMAKE_C_FLAGS "-mavx2 -maes")
+set(CMAKE_C_FLAGS "-mavx2")
 
 #add_definitions(-D_GNU_SOURCES)
 #add_definitions(-D_GNU_SOURCES -DUSE_JEMALLOC)
@@ -13,7 +13,7 @@ set(SRC_LIST
         ez_daemon.c ez_event.c ez_net.c
         ez_hash.c ez_log.c ez_malloc.c ez_util.c
         ez_rbtree.c ez_list.c ez_rwlock.c ez_string.c
-        ez_test.c ez_bytebuf.c ez_aes.c tiny_aes.c
+        ez_test.c ez_bytebuf.c ez_sm4.c
 )
 
 # static library

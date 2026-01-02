@@ -1,4 +1,4 @@
-set(CMAKE_C_FLAGS "-mavx2 -maes")
+set(CMAKE_C_FLAGS "-mavx2")
 
 include_directories(
         ${CMAKE_CURRENT_SOURCE_DIR}/../src
