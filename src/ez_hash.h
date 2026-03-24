@@ -30,4 +30,6 @@ void* hash_get(const hash_t* h, const void* key);
 
 void* hash_del(const hash_t* h, const void* key);
 
+void hash_destroy(hash_t* h);
+
 #endif /* __EZ_HASH_H */

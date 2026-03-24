@@ -438,8 +438,22 @@ void* hash_del(const hash_t* h, const void* key) {
         if (r) {
             v = te->val;
             list_del(&te->listNode);
+            ez_free(te);
             break;
         }
     }
     return v;
+}
+
+void hash_destroy(hash_t* h) {
+    for (int i = 0; i < h->bucket; ++i) {
+        hash_item_t* e = (hash_item_t*)&(h->array[i]);
+        while (!list_is_empty(&e->listNode)) {
+            list_head_t* node = e->listNode.next;
+            hash_item_t* te = EZ_CONTAINER_OF(node, hash_item_t, listNode);
+            list_del(node);
+            ez_free(te);
+        }
+    }
+    ez_free(h);
 }

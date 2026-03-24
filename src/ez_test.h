@@ -63,9 +63,9 @@ void run_default_suite();
         __test_result->result = tr;                                          \
     }
 
-#define _CmpGE(lv, rv, tr)                                                  \
-    if (!((lv) > (rv))) {                                                   \
-        __test_result->msg = _ASSERT_FILE_LINE_3(lv, ">", rv, " failed: "); \
-        __test_result->result = tr;                                         \
+#define _CmpGE(lv, rv, tr)                                                     \
+    if (!((lv) >= (rv))) {                                                     \
+        __test_result->msg = _ASSERT_FILE_LINE_3(lv, ">=", rv, " failed: ");   \
+        __test_result->result = tr;                                             \
     }
 #endif  // EZ_CUTIL_EZ_TEST_H

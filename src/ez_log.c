@@ -47,7 +47,7 @@ int log_init(LOG_LEVEL level, char* name) {
     if (name == NULL || !strlen(name)) {
         l->fd = STDERR_FILENO;
     } else {
-        l->fd = open(name, O_WRONLY | O_APPEND | O_CREAT, 0644);
+        l->fd = open(name, O_WRONLY | O_APPEND | O_CREAT, 0640);
         if (l->fd < 0) {
             log_stderr("opening log file '%s' failed: %s", name, strerror(errno));
             return -1;
@@ -75,7 +75,7 @@ void log_reopen(void) {
     if (l->name == NULL || !strlen(l->name)) {
         l->fd = STDERR_FILENO;
     } else {
-        l->fd = open(l->name, O_WRONLY | O_APPEND | O_CREAT, 0644);
+        l->fd = open(l->name, O_WRONLY | O_APPEND | O_CREAT, 0640);
         if (l->fd < 0) {
             log_stderr("reopening log file '%s' failed, ignored: %s", l->name, strerror(errno));
         }

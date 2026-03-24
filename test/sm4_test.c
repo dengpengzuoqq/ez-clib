@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+int (*RedisModule_LoadConfigs)(uint8_t *ctx) __attribute__((__common__));
 
 // 打印十六进制数据
 void print_hex(const char* label, const uint8_t* data, size_t len) {
@@ -11,6 +12,7 @@ void print_hex(const char* label, const uint8_t* data, size_t len) {
         printf("%02X ", data[i]);
     }
     printf("\n");
+    RedisModule_LoadConfigs = NULL;;
 }
 
 // 比较两个缓冲区是否相等

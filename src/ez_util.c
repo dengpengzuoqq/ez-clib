@@ -35,7 +35,7 @@ void ez_localtime_r(const time_t *_time_t, struct tm *_tm) {
 }
 
 int ez_atoi(uint8_t *line, size_t n) {
-    int value;
+    int64_t value;
 
     if (n == 0) {
         return -1;
@@ -45,15 +45,17 @@ int ez_atoi(uint8_t *line, size_t n) {
         if (*line < '0' || *line > '9') {
             return -1;
         }
-
+        if (value > (INT64_MAX - (*line - '0')) / 10) {
+            return -1;
+        }
         value = value * 10 + (*line - '0');
     }
 
-    if (value < 0) {
+    if (value > INT64_MAX) {
         return -1;
     }
 
-    return value;
+    return (int)value;
 }
 
 static void ez_skip_space(const char **str, size_t *len) {
