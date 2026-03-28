@@ -2,7 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define MAX_MSGS 65536
+#define RING_SIZE 65536
 #define MAX_SYMBOLS_PER_MSG 8
 
 typedef struct mq_msg_s {
@@ -14,8 +14,9 @@ typedef struct mq_msg_s {
 } mq_msg_t;
 
 struct mq_s {
-    mq_msg_t msgs[MAX_MSGS];
-    int msg_count;
+    mq_msg_t ring[RING_SIZE];
+    int write_pos;      // next write position
+    int count;          // total messages written (monotonic)
     int window_ms;
 };
 
@@ -28,10 +29,16 @@ mq_t* mq_create(int window_ms) {
 int mq_publish(mq_t* mq, const msg_id_t* id, const char** symbols, int sym_count,
                const uint8_t* data, size_t data_len) {
     if (!mq || !id || !data) return -1;
-    if (mq->msg_count >= MAX_MSGS) return -1;
     if (sym_count > MAX_SYMBOLS_PER_MSG) sym_count = MAX_SYMBOLS_PER_MSG;
 
-    mq_msg_t* msg = &mq->msgs[mq->msg_count];
+    int pos = mq->write_pos % RING_SIZE;
+
+    // Free old data at this slot (ring buffer eviction)
+    if (mq->ring[pos].data) {
+        free(mq->ring[pos].data);
+    }
+
+    mq_msg_t* msg = &mq->ring[pos];
     msg->id = *id;
     msg->sym_count = sym_count;
     for (int i = 0; i < sym_count; i++) {
@@ -41,7 +48,9 @@ int mq_publish(mq_t* mq, const msg_id_t* id, const char** symbols, int sym_count
     msg->data = malloc(data_len);
     memcpy(msg->data, data, data_len);
     msg->data_len = data_len;
-    mq->msg_count++;
+
+    mq->write_pos++;
+    mq->count++;
     return 0;
 }
 
@@ -68,11 +77,13 @@ int mq_poll(mq_t* mq, session_t* session,
             msg_id_t* last_pushed_id) {
     if (!mq || !session || !out_data) return -1;
 
-    // Find first message matching session's symbols and > last_msg_id
-    for (int i = 0; i < mq->msg_count; i++) {
-        mq_msg_t* msg = &mq->msgs[i];
+    // Scan all active messages in ring buffer for first match
+    int active = mq->count > RING_SIZE ? RING_SIZE : mq->count;
+    int start = mq->count > RING_SIZE ? mq->write_pos : 0;
+
+    for (int i = 0; i < active; i++) {
+        mq_msg_t* msg = &mq->ring[(start + i) % RING_SIZE];
         if (msg_id_cmp(&msg->id, &session->last_msg_id) > 0) {
-            // Check symbol match
             for (int j = 0; j < msg->sym_count; j++) {
                 if (session_has_symbol(session, msg->symbols[j])) {
                     *out_data = msg->data;
@@ -86,10 +97,82 @@ int mq_poll(mq_t* mq, session_t* session,
     return 0;
 }
 
+static int batch_msg_cmp(const void* a, const void* b) {
+    const mq_batch_msg_t* ma = (const mq_batch_msg_t*)a;
+    const mq_batch_msg_t* mb = (const mq_batch_msg_t*)b;
+    return msg_id_cmp(&ma->id, &mb->id);
+}
+
+int mq_poll_batch(mq_t* mq, session_t* session,
+                  mq_batch_msg_t* batch, int max_count,
+                  msg_id_t* last_pushed_id) {
+    if (!mq || !session || !batch) return -1;
+
+    int active = mq->count > RING_SIZE ? RING_SIZE : mq->count;
+    int start = mq->count > RING_SIZE ? mq->write_pos : 0;
+
+    // Collect all matching messages
+    int count = 0;
+    for (int i = 0; i < active && count < max_count; i++) {
+        mq_msg_t* msg = &mq->ring[(start + i) % RING_SIZE];
+        if (msg_id_cmp(&msg->id, &session->last_msg_id) > 0) {
+            for (int j = 0; j < msg->sym_count; j++) {
+                if (session_has_symbol(session, msg->symbols[j])) {
+                    batch[count].id = msg->id;
+                    batch[count].data = msg->data;
+                    batch[count].data_len = msg->data_len;
+                    count++;
+                    break; // don't add same msg twice for different symbols
+                }
+            }
+        }
+    }
+
+    // Sort by msg_id
+    if (count > 1) {
+        qsort(batch, count, sizeof(mq_batch_msg_t), batch_msg_cmp);
+    }
+
+    // Update last_pushed_id to the highest id in the batch
+    if (count > 0 && last_pushed_id) {
+        *last_pushed_id = batch[count - 1].id;
+    }
+
+    return count;
+}
+
+int mq_min_id(mq_t* mq, msg_id_t* out_id) {
+    if (!mq || !out_id || mq->count == 0) return -1;
+
+    int active = mq->count > RING_SIZE ? RING_SIZE : mq->count;
+    int start = mq->count > RING_SIZE ? mq->write_pos : 0;
+
+    // Find minimum msg_id in active ring
+    msg_id_t min_id;
+    int found = 0;
+    for (int i = 0; i < active; i++) {
+        mq_msg_t* msg = &mq->ring[(start + i) % RING_SIZE];
+        if (!found || msg_id_cmp(&msg->id, &min_id) < 0) {
+            min_id = msg->id;
+            found = 1;
+        }
+    }
+
+    if (found) {
+        *out_id = min_id;
+        return 0;
+    }
+    return -1;
+}
+
 void mq_destroy(mq_t* mq) {
     if (!mq) return;
-    for (int i = 0; i < mq->msg_count; i++) {
-        free(mq->msgs[i].data);
+    int active = mq->count > RING_SIZE ? RING_SIZE : mq->count;
+    int start = mq->count > RING_SIZE ? mq->write_pos : 0;
+    for (int i = 0; i < active; i++) {
+        if (mq->ring[(start + i) % RING_SIZE].data) {
+            free(mq->ring[(start + i) % RING_SIZE].data);
+        }
     }
     free(mq);
 }

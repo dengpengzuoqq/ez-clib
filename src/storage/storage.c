@@ -32,8 +32,8 @@ int storage_append(storage_t* store, const uint8_t* data, size_t len,
                    msg_id_t* id, int64_t* offset) {
     if (!store || !store->fp) return -1;
 
-    // assign msg_id
-    int64_t now = mstime();
+    // assign msg_id using microsecond timestamp (consistent with msg_id.h)
+    int64_t now = ustime();
     if (now == store->last_ts) {
         store->last_seq++;
     } else {
@@ -53,6 +53,7 @@ int storage_append(storage_t* store, const uint8_t* data, size_t len,
     size_t n2 = (len > 0) ? fwrite(data, len, 1, store->fp) : 1;
     if (n1 != 1 || n2 != 1) return -1;
     fflush(store->fp);
+    fsync(fileno(store->fp));
 
     *offset = store->offset;
     store->offset += sizeof(hdr) + len;

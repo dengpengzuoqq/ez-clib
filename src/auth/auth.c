@@ -8,6 +8,7 @@
 
 #define MAX_USERS 64
 #define TOKEN_LEN 32
+#define MAX_TOKENS 1024
 
 typedef struct auth_user_s {
     char username[64];
@@ -15,10 +16,21 @@ typedef struct auth_user_s {
     char role[16];
 } auth_user_t;
 
+typedef struct auth_token_s {
+    char token[TOKEN_LEN + 1];
+    char username[64];
+    time_t created;
+    int valid;
+} auth_token_t;
+
 struct auth_s {
     auth_user_t users[MAX_USERS];
     int user_count;
     uint64_t token_counter;
+
+    // Token store: track generated tokens for validation
+    auth_token_t tokens[MAX_TOKENS];
+    int token_count;
 };
 
 static void sha256_hex(const char* input, char* output) {
@@ -77,20 +89,45 @@ int auth_verify(auth_t* a, const char* username, const char* password, const cha
 int auth_generate_token(auth_t* a, char* token_out, size_t token_len) {
     if (!a || !token_out || token_len < 33) return -1;
 
-    // Simple token: hex of counter + timestamp
     uint64_t ts = (uint64_t)time(NULL);
     snprintf(token_out, token_len, "%016lx%016lx", a->token_counter++, ts);
+
+    // Store token
+    if (a->token_count < MAX_TOKENS) {
+        auth_token_t* t = &a->tokens[a->token_count++];
+        strncpy(t->token, token_out, TOKEN_LEN);
+        t->created = time(NULL);
+        t->valid = 1;
+    } else {
+        // Evict oldest slot
+        int oldest_idx = 0;
+        time_t oldest_time = a->tokens[0].created;
+        for (int i = 1; i < MAX_TOKENS; i++) {
+            if (a->tokens[i].created < oldest_time) {
+                oldest_time = a->tokens[i].created;
+                oldest_idx = i;
+            }
+        }
+        auth_token_t* t = &a->tokens[oldest_idx];
+        strncpy(t->token, token_out, TOKEN_LEN);
+        t->created = time(NULL);
+        t->valid = 1;
+    }
+
     return 0;
 }
 
 int auth_validate_token(auth_t* a, const char* token) {
     if (!a || !token) return -1;
-    // Simple validation: token should be 32 chars hex
-    if (strlen(token) != 32) return -1;
-    for (int i = 0; i < 32; i++) {
-        if (!isxdigit(token[i])) return -1;
+    if (strlen(token) != TOKEN_LEN) return -1;
+
+    // Look up token in store
+    for (int i = 0; i < a->token_count; i++) {
+        if (a->tokens[i].valid && strcmp(a->tokens[i].token, token) == 0) {
+            return 0;
+        }
     }
-    return 0;
+    return -1;
 }
 
 void auth_destroy(auth_t* a) {

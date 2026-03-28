@@ -7,14 +7,23 @@ session_t* session_create(int fd) {
     if (!s) return NULL;
     s->fd = fd;
     s->role = ROLE_NONE;
+    s->state = STATE_INIT;
     s->symbol_count = 0;
     s->max_symbols = 64;
+    s->read_buf = new_bytebuf(8192);
+    if (!s->read_buf) {
+        free(s);
+        return NULL;
+    }
     msg_id_zero(&s->last_msg_id);
     return s;
 }
 
 void session_destroy(session_t* s) {
-    if (s) free(s);
+    if (s) {
+        if (s->read_buf) free_bytebuf(s->read_buf);
+        free(s);
+    }
 }
 
 void session_set_role(session_t* s, role_t role) {

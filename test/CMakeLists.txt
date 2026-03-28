@@ -82,7 +82,7 @@ set_target_properties(mq_test PROPERTIES LINKER_LANGUAGE "C")
 set_target_properties(mq_test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${EXECUTABLE_OUTPUT_PATH}")
 
 add_executable(e2e_test e2e_test.c)
-target_link_libraries(e2e_test mq_server mq_module mq_storage ez_cutil_static mq_proto lzma)
+target_link_libraries(e2e_test mq_server mq_module mq_storage mq_auth ez_cutil_static mq_proto lzma ssl crypto)
 target_include_directories(e2e_test PRIVATE ${CMAKE_SOURCE_DIR}/src)
 set_target_properties(e2e_test PROPERTIES LINKER_LANGUAGE "C")
 set_target_properties(e2e_test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${EXECUTABLE_OUTPUT_PATH}")

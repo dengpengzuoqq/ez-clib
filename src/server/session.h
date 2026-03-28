@@ -3,6 +3,8 @@
 
 #include <stdint.h>
 #include "proto/msg_id.h"
+#include "server/state_machine.h"
+#include "ez_bytebuf.h"
 
 typedef enum {
     ROLE_NONE = 0,
@@ -14,12 +16,16 @@ typedef struct session_s {
     int fd;
     role_t role;
     char token[64];
+    session_state_t state;
 
     // consumer fields
     msg_id_t last_msg_id;      // last consumed msg_id
     char symbols[64][16];      // subscribed symbols
     int symbol_count;
     int max_symbols;
+
+    // I/O buffer for partial frame reads
+    bytebuf_t* read_buf;
 
     struct session_s* next;
 } session_t;
