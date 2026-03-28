@@ -14,10 +14,3 @@ target_include_directories(mq_proto PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(mq_proto protobuf-c)
 set_target_properties(mq_proto PROPERTIES LINKER_LANGUAGE "C")
 set_target_properties(mq_proto PROPERTIES ARCHIVE_OUTPUT_DIRECTORY "${LIBRARY_OUTPUT_PATH}")
-
-# msg_id test
-add_executable(msg_id_test msg_id_test.c)
-target_include_directories(msg_id_test PRIVATE ${CMAKE_SOURCE_DIR}/src)
-target_link_libraries(msg_id_test ez_cutil_static)
-enable_testing()
-add_test(NAME msg_id_test COMMAND msg_id_test)

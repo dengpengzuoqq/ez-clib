@@ -1,4 +1,4 @@
-#include "msg_id.h"
+#include "proto/msg_id.h"
 #include "ez_test.h"
 #include <stdio.h>
 
