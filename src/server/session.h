@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include "proto/msg_id.h"
 #include "server/state_machine.h"
+#include "server/tls.h"
 #include "ez_bytebuf.h"
 
 typedef enum {
@@ -26,6 +27,9 @@ typedef struct session_s {
 
     // I/O buffer for partial frame reads
     bytebuf_t* read_buf;
+
+    // TLS session (NULL if plain TCP)
+    tls_session_t* tls;
 
     struct session_s* next;
 } session_t;

@@ -150,10 +150,6 @@ struct  Mq__DataMessage
    */
   Mq__MsgId *id;
   /*
-   * 时间戳（微秒）
-   */
-  int64_t timestamp;
-  /*
    * 关联标的列表
    */
   size_t n_symbols;
@@ -169,7 +165,7 @@ struct  Mq__DataMessage
 };
 #define MQ__DATA_MESSAGE__INIT \
  { PROTOBUF_C_MESSAGE_INIT (&mq__data_message__descriptor) \
-, NULL, 0, 0,NULL, MQ__DATA_TYPE__TRADE, {0,NULL} }
+, NULL, 0,NULL, MQ__DATA_TYPE__TRADE, {0,NULL} }
 
 
 /*

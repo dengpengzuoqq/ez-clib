@@ -216,7 +216,6 @@ TEST(e2e, full_pipeline_test) {
     msg_id.timestamp = 1000000;
     msg_id.sequence = 1;
     data_msg.id = &msg_id;
-    data_msg.timestamp = 1000000;
     data_msg.data_type = MQ__DATA_TYPE__TRADE;
     data_msg.n_symbols = 1;
     char* sym = "AAPL";

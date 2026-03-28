@@ -821,7 +821,7 @@ const ProtobufCMessageDescriptor mq__unsubscribe_request__descriptor =
   (ProtobufCMessageInit) mq__unsubscribe_request__init,
   NULL,NULL,NULL    /* reserved[123] */
 };
-static const ProtobufCFieldDescriptor mq__data_message__field_descriptors[5] =
+static const ProtobufCFieldDescriptor mq__data_message__field_descriptors[4] =
 {
   {
     "id",
@@ -836,20 +836,8 @@ static const ProtobufCFieldDescriptor mq__data_message__field_descriptors[5] =
     0,NULL,NULL    /* reserved1,reserved2, etc */
   },
   {
-    "timestamp",
-    2,
-    PROTOBUF_C_LABEL_NONE,
-    PROTOBUF_C_TYPE_INT64,
-    0,   /* quantifier_offset */
-    offsetof(Mq__DataMessage, timestamp),
-    NULL,
-    NULL,
-    0,             /* flags */
-    0,NULL,NULL    /* reserved1,reserved2, etc */
-  },
-  {
     "symbols",
-    3,
+    2,
     PROTOBUF_C_LABEL_REPEATED,
     PROTOBUF_C_TYPE_STRING,
     offsetof(Mq__DataMessage, n_symbols),
@@ -861,7 +849,7 @@ static const ProtobufCFieldDescriptor mq__data_message__field_descriptors[5] =
   },
   {
     "data_type",
-    4,
+    3,
     PROTOBUF_C_LABEL_NONE,
     PROTOBUF_C_TYPE_ENUM,
     0,   /* quantifier_offset */
@@ -873,7 +861,7 @@ static const ProtobufCFieldDescriptor mq__data_message__field_descriptors[5] =
   },
   {
     "payload",
-    5,
+    4,
     PROTOBUF_C_LABEL_NONE,
     PROTOBUF_C_TYPE_BYTES,
     0,   /* quantifier_offset */
@@ -885,16 +873,15 @@ static const ProtobufCFieldDescriptor mq__data_message__field_descriptors[5] =
   },
 };
 static const unsigned mq__data_message__field_indices_by_name[] = {
-  3,   /* field[3] = data_type */
+  2,   /* field[2] = data_type */
   0,   /* field[0] = id */
-  4,   /* field[4] = payload */
-  2,   /* field[2] = symbols */
-  1,   /* field[1] = timestamp */
+  3,   /* field[3] = payload */
+  1,   /* field[1] = symbols */
 };
 static const ProtobufCIntRange mq__data_message__number_ranges[1 + 1] =
 {
   { 1, 0 },
-  { 0, 5 }
+  { 0, 4 }
 };
 const ProtobufCMessageDescriptor mq__data_message__descriptor =
 {
@@ -904,7 +891,7 @@ const ProtobufCMessageDescriptor mq__data_message__descriptor =
   "Mq__DataMessage",
   "mq",
   sizeof(Mq__DataMessage),
-  5,
+  4,
   mq__data_message__field_descriptors,
   mq__data_message__field_indices_by_name,
   1,  mq__data_message__number_ranges,

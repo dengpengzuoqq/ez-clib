@@ -290,6 +290,7 @@ static void accept_handler(ez_event_loop_t* el, int fd, void* data, int mask) {
                 close(cfd);
                 continue;
             }
+            sess->tls = ctx->tls;
         }
 
         // Register in sessions array
@@ -463,7 +464,7 @@ static void handle_auth(server_t* svr, session_t* sess, const uint8_t* body, siz
 
         if (strcmp(req->role, "producer") == 0) {
             session_set_role(sess, ROLE_PRODUCER);
-            sess->state = sm_transition(sess->state, EVT_AUTH_SUCCESS);
+            sess->state = STATE_PRODUCING;
         } else {
             session_set_role(sess, ROLE_CONSUMER);
             sess->state = sm_transition(sess->state, EVT_AUTH_SUCCESS);

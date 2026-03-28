@@ -61,10 +61,9 @@ enum DataType {
 
 message DataMessage {
     MsgId id = 1;               // 全局唯一消息ID
-    int64 timestamp = 2;          // 时间戳（微秒）
-    repeated string symbols = 3;  // 关联标的列表
-    DataType data_type = 4;       // 数据类型
-    bytes payload = 5;            // 序列化后的行情数据
+    repeated string symbols = 2;  // 关联标的列表
+    DataType data_type = 3;       // 数据类型
+    bytes payload = 4;            // 序列化后的行情数据
 }
 
 // 逐笔成交数据
