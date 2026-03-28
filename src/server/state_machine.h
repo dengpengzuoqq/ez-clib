@@ -1,0 +1,4 @@
+#ifndef MQ_STATE_MACHINE_H
+#define MQ_STATE_MACHINE_H
+
+#endif // MQ_STATE_MACHINE_H

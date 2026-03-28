@@ -1,0 +1,99 @@
+syntax = "proto3";
+
+package mq;
+
+// ========== 消息ID ==========
+
+message MsgId {
+    int64 timestamp = 1;   // 时间戳（微秒）
+    int64 sequence = 2;    // 自增序列号
+}
+
+// ========== 消息类型枚举 ==========
+
+enum PacketType {
+    AUTH_REQ = 0;
+    AUTH_RESP = 1;
+    SUB_REQ = 2;
+    SUB_RESP = 3;
+    UNSUB_REQ = 4;
+    DATA_PUSH = 5;
+    DATA_WRITE = 6;
+    HEARTBEAT = 7;
+}
+
+// ========== 认证 ==========
+
+message AuthRequest {
+    string username = 1;
+    string password = 2;
+    string role = 3;       // "producer" | "consumer"
+}
+
+message AuthResponse {
+    bool success = 1;
+    string token = 2;
+    string error = 3;
+}
+
+// ========== 订阅 ==========
+
+message SubscribeRequest {
+    MsgId last_msg_id = 1;      // 断线续传位点，首次订阅时全为 0
+    repeated string symbols = 2; // 订阅的标的列表
+}
+
+message SubscribeResponse {
+    bool success = 1;
+    string error = 2;
+}
+
+message UnsubscribeRequest {
+    repeated string symbols = 1; // 要取消的标的列表
+}
+
+// ========== 数据 ==========
+
+enum DataType {
+    TRADE = 0;       // 逐笔成交
+    ORDER = 1;       // 逐笔委托
+}
+
+message DataMessage {
+    MsgId id = 1;               // 全局唯一消息ID
+    int64 timestamp = 2;          // 时间戳（微秒）
+    repeated string symbols = 3;  // 关联标的列表
+    DataType data_type = 4;       // 数据类型
+    bytes payload = 5;            // 序列化后的行情数据
+}
+
+// 逐笔成交数据
+message TradeData {
+    double price = 1;           // 成交价
+    int64 volume = 2;           // 成交量
+    int32 direction = 3;        // 买卖方向: 0=BUY, 1=SELL
+    int64 trade_time = 4;       // 成交时间（微秒）
+}
+
+// 逐笔委托数据
+message OrderData {
+    double price = 1;           // 委托价
+    int64 volume = 2;           // 委托量
+    int32 order_type = 3;       // 订单类型: 0=LIMIT, 1=MARKET
+    int32 direction = 4;        // 买卖方向: 0=BID, 1=ASK
+    int64 order_time = 5;       // 委托时间（微秒）
+    bool is_cancel = 6;         // 是否撤单
+}
+
+// ========== 心跳 ==========
+
+message Heartbeat {
+    int64 timestamp = 1;
+}
+
+// ========== 外层封装 ==========
+
+message Packet {
+    PacketType type = 1;
+    bytes body = 2;  // 对应消息类型的序列化数据
+}

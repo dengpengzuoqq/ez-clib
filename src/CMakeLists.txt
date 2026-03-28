@@ -24,6 +24,14 @@ set_target_properties(ez_cutil_static PROPERTIES CLEAN_DIRECT_OUTPUT 1)
 set_target_properties(ez_cutil_static PROPERTIES LINKER_LANGUAGE "C")
 set_target_properties(ez_cutil_static PROPERTIES ARCHIVE_OUTPUT_DIRECTORY "${LIBRARY_OUTPUT_PATH}")
 
+# MQ Storage modules
+ADD_SUBDIRECTORY(proto)
+ADD_SUBDIRECTORY(storage)
+ADD_SUBDIRECTORY(mq)
+ADD_SUBDIRECTORY(auth)
+ADD_SUBDIRECTORY(server)
+ADD_SUBDIRECTORY(backup)
+
 # -------------------------------
 # shared library
 # -------------------------------
