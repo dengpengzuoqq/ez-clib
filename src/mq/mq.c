@@ -1,4 +1,5 @@
 #include "mq/mq.h"
+#include "ez_malloc.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -21,7 +22,7 @@ struct mq_s {
 };
 
 mq_t* mq_create(int window_ms) {
-    mq_t* mq = calloc(1, sizeof(mq_t));
+    mq_t* mq = ez_calloc(1, sizeof(mq_t));
     if (mq) mq->window_ms = window_ms;
     return mq;
 }
@@ -35,7 +36,7 @@ int mq_publish(mq_t* mq, const msg_id_t* id, const char** symbols, int sym_count
 
     // Free old data at this slot (ring buffer eviction)
     if (mq->ring[pos].data) {
-        free(mq->ring[pos].data);
+        ez_free(mq->ring[pos].data);
     }
 
     mq_msg_t* msg = &mq->ring[pos];
@@ -45,7 +46,7 @@ int mq_publish(mq_t* mq, const msg_id_t* id, const char** symbols, int sym_count
         strncpy(msg->symbols[i], symbols[i], 15);
         msg->symbols[i][15] = '\0';
     }
-    msg->data = malloc(data_len);
+    msg->data = ez_malloc(data_len);
     memcpy(msg->data, data, data_len);
     msg->data_len = data_len;
 
@@ -171,8 +172,8 @@ void mq_destroy(mq_t* mq) {
     int start = mq->count > RING_SIZE ? mq->write_pos : 0;
     for (int i = 0; i < active; i++) {
         if (mq->ring[(start + i) % RING_SIZE].data) {
-            free(mq->ring[(start + i) % RING_SIZE].data);
+            ez_free(mq->ring[(start + i) % RING_SIZE].data);
         }
     }
-    free(mq);
+    ez_free(mq);
 }

@@ -69,7 +69,7 @@ size_t ez_utf8_encode(uint8_t* dst, const wchar_t* src, size_t n) {
     size_t c = 0;
     for (size_t i = 0; i < n; ++i) {
         if (src[i] <= 0x7f) {
-            dst[c++] = (uint8_t)src[i++];
+            dst[c++] = (uint8_t)src[i];
         } else if (src[i] >= 0x80 && src[i] <= 0x07FF) {
             dst[c++] = (uint8_t)(0xC0 | ((src[i] >> 6) & 0x1F));  // 高5位
             dst[c++] = (uint8_t)(0x80 | (src[i] & 0x3F));         // 低6位

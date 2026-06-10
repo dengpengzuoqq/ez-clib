@@ -1,0 +1,3 @@
+add_library(mq_client STATIC client.c tls_client.c)
+target_include_directories(mq_client PUBLIC ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(mq_client mq_server ez_cutil_static mq_proto lzma ssl crypto pthread)

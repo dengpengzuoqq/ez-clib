@@ -48,12 +48,12 @@ static int index_key_cmp(const void* a, const void* b) {
 }
 
 index_t* index_open(const char* path) {
-    index_t* idx = calloc(1, sizeof(index_t));
+    index_t* idx = ez_calloc(1, sizeof(index_t));
     if (!idx) return NULL;
     strncpy(idx->path, path, sizeof(idx->path) - 1);
     idx->hash = hash_create(index_key_cmp, index_key_hash, 1024);
     if (!idx->hash) {
-        free(idx);
+        ez_free(idx);
         return NULL;
     }
 
@@ -213,5 +213,5 @@ void index_close(index_t* idx) {
     }
 
     hash_destroy(idx->hash);
-    free(idx);
+    ez_free(idx);
 }

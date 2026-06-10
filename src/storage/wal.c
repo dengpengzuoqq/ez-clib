@@ -1,4 +1,5 @@
 #include "storage/wal.h"
+#include "ez_malloc.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -13,12 +14,12 @@ struct wal_s {
 };
 
 wal_t* wal_open(const char* path) {
-    wal_t* wal = calloc(1, sizeof(wal_t));
+    wal_t* wal = ez_calloc(1, sizeof(wal_t));
     if (!wal) return NULL;
     strncpy(wal->path, path, sizeof(wal->path) - 1);
     wal->fp = fopen(path, "a+b");
     if (!wal->fp) {
-        free(wal);
+        ez_free(wal);
         return NULL;
     }
     return wal;
@@ -59,5 +60,5 @@ int wal_truncate(wal_t* wal) {
 void wal_close(wal_t* wal) {
     if (!wal) return;
     if (wal->fp) fclose(wal->fp);
-    free(wal);
+    ez_free(wal);
 }

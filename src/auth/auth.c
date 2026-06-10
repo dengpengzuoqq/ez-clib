@@ -1,4 +1,5 @@
 #include "auth/auth.h"
+#include "ez_malloc.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -43,7 +44,7 @@ static void sha256_hex(const char* input, char* output) {
 }
 
 auth_t* auth_create() {
-    auth_t* a = calloc(1, sizeof(auth_t));
+    auth_t* a = ez_calloc(1, sizeof(auth_t));
     return a;
 }
 
@@ -131,5 +132,5 @@ int auth_validate_token(auth_t* a, const char* token) {
 }
 
 void auth_destroy(auth_t* a) {
-    if (a) free(a);
+    if (a) ez_free(a);
 }

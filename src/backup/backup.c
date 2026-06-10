@@ -1,4 +1,5 @@
 #include "backup/backup.h"
+#include "ez_malloc.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -15,7 +16,7 @@ struct backup_s {
 };
 
 backup_t* backup_create(backup_config_t* config) {
-    backup_t* b = calloc(1, sizeof(backup_t));
+    backup_t* b = ez_calloc(1, sizeof(backup_t));
     if (b && config) {
         memcpy(&b->config, config, sizeof(backup_config_t));
     }
@@ -45,7 +46,7 @@ static int s3_upload_file(backup_t* b, const char* local_path, const char* objec
         return -1; // Skip empty or too-large files
     }
 
-    char* file_data = malloc(file_size);
+    char* file_data = ez_malloc(file_size);
     if (!file_data) {
         fclose(fp);
         return -1;
@@ -53,7 +54,7 @@ static int s3_upload_file(backup_t* b, const char* local_path, const char* objec
     size_t nread = fread(file_data, 1, file_size, fp);
     fclose(fp);
     if ((long)nread != file_size) {
-        free(file_data);
+        ez_free(file_data);
         return -1;
     }
 
@@ -131,7 +132,7 @@ static int s3_upload_file(backup_t* b, const char* local_path, const char* objec
 
     FILE* pipe = popen(cmd, "r");
     if (!pipe) {
-        free(file_data);
+        ez_free(file_data);
         return -1;
     }
 
@@ -139,12 +140,12 @@ static int s3_upload_file(backup_t* b, const char* local_path, const char* objec
     if (fgets(http_code, sizeof(http_code), pipe)) {
         // 200 or 204 means success
         int code = atoi(http_code);
-        free(file_data);
+        ez_free(file_data);
         pclose(pipe);
         return (code >= 200 && code < 300) ? 0 : -1;
     }
 
-    free(file_data);
+    ez_free(file_data);
     pclose(pipe);
     return -1;
 }
@@ -195,5 +196,5 @@ int backup_status(backup_t* b) {
 }
 
 void backup_destroy(backup_t* b) {
-    if (b) free(b);
+    if (b) ez_free(b);
 }

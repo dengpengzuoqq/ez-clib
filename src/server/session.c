@@ -1,9 +1,9 @@
 #include "server/session.h"
-#include <stdlib.h>
+#include "ez_malloc.h"
 #include <string.h>
 
 session_t* session_create(int fd) {
-    session_t* s = calloc(1, sizeof(session_t));
+    session_t* s = ez_calloc(1, sizeof(session_t));
     if (!s) return NULL;
     s->fd = fd;
     s->role = ROLE_NONE;
@@ -12,7 +12,7 @@ session_t* session_create(int fd) {
     s->max_symbols = 64;
     s->read_buf = new_bytebuf(8192);
     if (!s->read_buf) {
-        free(s);
+        ez_free(s);
         return NULL;
     }
     msg_id_zero(&s->last_msg_id);
@@ -22,7 +22,7 @@ session_t* session_create(int fd) {
 void session_destroy(session_t* s) {
     if (s) {
         if (s->read_buf) free_bytebuf(s->read_buf);
-        free(s);
+        ez_free(s);
     }
 }
 

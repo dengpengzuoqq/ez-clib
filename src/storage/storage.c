@@ -1,9 +1,10 @@
 #include "storage/storage.h"
+#include "ez_malloc.h"
+#include "ez_util.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
-#include "ez_util.h"
 
 struct storage_s {
     FILE* fp;
@@ -14,12 +15,12 @@ struct storage_s {
 };
 
 storage_t* storage_open(const char* path) {
-    storage_t* store = calloc(1, sizeof(storage_t));
+    storage_t* store = ez_calloc(1, sizeof(storage_t));
     if (!store) return NULL;
     strncpy(store->path, path, sizeof(store->path) - 1);
     store->fp = fopen(path, "a+b");
     if (!store->fp) {
-        free(store);
+        ez_free(store);
         return NULL;
     }
     // seek to end to get current offset
@@ -82,5 +83,5 @@ int64_t storage_tail_offset(storage_t* store) {
 void storage_close(storage_t* store) {
     if (!store) return;
     if (store->fp) fclose(store->fp);
-    free(store);
+    ez_free(store);
 }
