@@ -21,6 +21,7 @@ typedef struct Mq__AuthResponse Mq__AuthResponse;
 typedef struct Mq__SubscribeRequest Mq__SubscribeRequest;
 typedef struct Mq__SubscribeResponse Mq__SubscribeResponse;
 typedef struct Mq__UnsubscribeRequest Mq__UnsubscribeRequest;
+typedef struct Mq__UnsubscribeResponse Mq__UnsubscribeResponse;
 typedef struct Mq__DataMessage Mq__DataMessage;
 typedef struct Mq__TradeData Mq__TradeData;
 typedef struct Mq__OrderData Mq__OrderData;
@@ -38,7 +39,8 @@ typedef enum _Mq__PacketType {
   MQ__PACKET_TYPE__UNSUB_REQ = 4,
   MQ__PACKET_TYPE__DATA_PUSH = 5,
   MQ__PACKET_TYPE__DATA_WRITE = 6,
-  MQ__PACKET_TYPE__HEARTBEAT = 7
+  MQ__PACKET_TYPE__HEARTBEAT = 7,
+  MQ__PACKET_TYPE__UNSUB_RESP = 8
     PROTOBUF_C__FORCE_ENUM_TO_BE_INT_SIZE(MQ__PACKET_TYPE)
 } Mq__PacketType;
 typedef enum _Mq__DataType {
@@ -140,6 +142,17 @@ struct  Mq__UnsubscribeRequest
 #define MQ__UNSUBSCRIBE_REQUEST__INIT \
  { PROTOBUF_C_MESSAGE_INIT (&mq__unsubscribe_request__descriptor) \
 , 0,NULL }
+
+
+struct  Mq__UnsubscribeResponse
+{
+  ProtobufCMessage base;
+  protobuf_c_boolean success;
+  char *error;
+};
+#define MQ__UNSUBSCRIBE_RESPONSE__INIT \
+ { PROTOBUF_C_MESSAGE_INIT (&mq__unsubscribe_response__descriptor) \
+, 0, (char *)protobuf_c_empty_string }
 
 
 struct  Mq__DataMessage
@@ -370,6 +383,25 @@ Mq__UnsubscribeRequest *
 void   mq__unsubscribe_request__free_unpacked
                      (Mq__UnsubscribeRequest *message,
                       ProtobufCAllocator *allocator);
+/* Mq__UnsubscribeResponse methods */
+void   mq__unsubscribe_response__init
+                     (Mq__UnsubscribeResponse         *message);
+size_t mq__unsubscribe_response__get_packed_size
+                     (const Mq__UnsubscribeResponse   *message);
+size_t mq__unsubscribe_response__pack
+                     (const Mq__UnsubscribeResponse   *message,
+                      uint8_t             *out);
+size_t mq__unsubscribe_response__pack_to_buffer
+                     (const Mq__UnsubscribeResponse   *message,
+                      ProtobufCBuffer     *buffer);
+Mq__UnsubscribeResponse *
+       mq__unsubscribe_response__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data);
+void   mq__unsubscribe_response__free_unpacked
+                     (Mq__UnsubscribeResponse *message,
+                      ProtobufCAllocator *allocator);
 /* Mq__DataMessage methods */
 void   mq__data_message__init
                      (Mq__DataMessage         *message);
@@ -485,6 +517,9 @@ typedef void (*Mq__SubscribeResponse_Closure)
 typedef void (*Mq__UnsubscribeRequest_Closure)
                  (const Mq__UnsubscribeRequest *message,
                   void *closure_data);
+typedef void (*Mq__UnsubscribeResponse_Closure)
+                 (const Mq__UnsubscribeResponse *message,
+                  void *closure_data);
 typedef void (*Mq__DataMessage_Closure)
                  (const Mq__DataMessage *message,
                   void *closure_data);
@@ -514,6 +549,7 @@ extern const ProtobufCMessageDescriptor mq__auth_response__descriptor;
 extern const ProtobufCMessageDescriptor mq__subscribe_request__descriptor;
 extern const ProtobufCMessageDescriptor mq__subscribe_response__descriptor;
 extern const ProtobufCMessageDescriptor mq__unsubscribe_request__descriptor;
+extern const ProtobufCMessageDescriptor mq__unsubscribe_response__descriptor;
 extern const ProtobufCMessageDescriptor mq__data_message__descriptor;
 extern const ProtobufCMessageDescriptor mq__trade_data__descriptor;
 extern const ProtobufCMessageDescriptor mq__order_data__descriptor;

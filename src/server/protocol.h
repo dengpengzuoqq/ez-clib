@@ -24,6 +24,7 @@ typedef enum {
     PKT_DATA_PUSH = 5,
     PKT_DATA_WRITE = 6,
     PKT_HEARTBEAT = 7,
+    PKT_UNSUB_RESP = 8,
 } packet_type_t;
 
 // ========== 帧编解码 ==========

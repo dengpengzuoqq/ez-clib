@@ -1,16 +1,12 @@
 #include "server/tls.h"
+#include "ez_malloc.h"
 #include <openssl/ssl.h>
 #include <openssl/err.h>
-#include <stdlib.h>
+#include <string.h>
 #include <unistd.h>
 
 struct tls_ctx_s {
     SSL_CTX* ssl_ctx;
-};
-
-struct tls_session_s {
-    SSL* ssl;
-    int fd;
 };
 
 tls_ctx_t* tls_ctx_create(const char* cert_file, const char* key_file) {
@@ -30,7 +26,7 @@ tls_ctx_t* tls_ctx_create(const char* cert_file, const char* key_file) {
         return NULL;
     }
 
-    tls_ctx_t* ctx = malloc(sizeof(tls_ctx_t));
+    tls_ctx_t* ctx = ez_malloc(sizeof(tls_ctx_t));
     ctx->ssl_ctx = ssl_ctx;
     return ctx;
 }
@@ -38,7 +34,7 @@ tls_ctx_t* tls_ctx_create(const char* cert_file, const char* key_file) {
 void tls_ctx_destroy(tls_ctx_t* ctx) {
     if (ctx) {
         if (ctx->ssl_ctx) SSL_CTX_free(ctx->ssl_ctx);
-        free(ctx);
+        ez_free(ctx);
     }
 }
 
@@ -54,9 +50,10 @@ tls_session_t* tls_accept(tls_ctx_t* ctx, int fd) {
         return NULL;
     }
 
-    tls_session_t* session = malloc(sizeof(tls_session_t));
+    tls_session_t* session = ez_malloc(sizeof(tls_session_t));
     session->ssl = ssl;
     session->fd = fd;
+    session->ssl_ctx = NULL;
     return session;
 }
 
@@ -93,7 +90,10 @@ void tls_close(tls_session_t* tls) {
             SSL_shutdown(tls->ssl);
             SSL_free(tls->ssl);
         }
+        if (tls->ssl_ctx) {
+            SSL_CTX_free((SSL_CTX*)tls->ssl_ctx);
+        }
         close(tls->fd);
-        free(tls);
+        ez_free(tls);
     }
 }

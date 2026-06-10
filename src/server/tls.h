@@ -5,8 +5,15 @@
 #include <stddef.h>
 #include <sys/types.h>
 
+typedef struct ssl_st SSL;
+typedef struct ssl_ctx_st SSL_CTX;
+
 typedef struct tls_ctx_s tls_ctx_t;
-typedef struct tls_session_s tls_session_t;
+typedef struct tls_session_s {
+    SSL* ssl;
+    int fd;
+    void* ssl_ctx;
+} tls_session_t;
 
 tls_ctx_t* tls_ctx_create(const char* cert_file, const char* key_file);
 void tls_ctx_destroy(tls_ctx_t* ctx);

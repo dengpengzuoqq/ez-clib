@@ -277,6 +277,51 @@ void   mq__unsubscribe_request__free_unpacked
   assert(message->base.descriptor == &mq__unsubscribe_request__descriptor);
   protobuf_c_message_free_unpacked ((ProtobufCMessage*)message, allocator);
 }
+void   mq__unsubscribe_response__init
+                     (Mq__UnsubscribeResponse         *message)
+{
+  static const Mq__UnsubscribeResponse init_value = MQ__UNSUBSCRIBE_RESPONSE__INIT;
+  *message = init_value;
+}
+size_t mq__unsubscribe_response__get_packed_size
+                     (const Mq__UnsubscribeResponse *message)
+{
+  assert(message->base.descriptor == &mq__unsubscribe_response__descriptor);
+  return protobuf_c_message_get_packed_size ((const ProtobufCMessage*)(message));
+}
+size_t mq__unsubscribe_response__pack
+                     (const Mq__UnsubscribeResponse *message,
+                      uint8_t       *out)
+{
+  assert(message->base.descriptor == &mq__unsubscribe_response__descriptor);
+  return protobuf_c_message_pack ((const ProtobufCMessage*)message, out);
+}
+size_t mq__unsubscribe_response__pack_to_buffer
+                     (const Mq__UnsubscribeResponse *message,
+                      ProtobufCBuffer *buffer)
+{
+  assert(message->base.descriptor == &mq__unsubscribe_response__descriptor);
+  return protobuf_c_message_pack_to_buffer ((const ProtobufCMessage*)message, buffer);
+}
+Mq__UnsubscribeResponse *
+       mq__unsubscribe_response__unpack
+                     (ProtobufCAllocator  *allocator,
+                      size_t               len,
+                      const uint8_t       *data)
+{
+  return (Mq__UnsubscribeResponse *)
+     protobuf_c_message_unpack (&mq__unsubscribe_response__descriptor,
+                                allocator, len, data);
+}
+void   mq__unsubscribe_response__free_unpacked
+                     (Mq__UnsubscribeResponse *message,
+                      ProtobufCAllocator *allocator)
+{
+  if(!message)
+    return;
+  assert(message->base.descriptor == &mq__unsubscribe_response__descriptor);
+  protobuf_c_message_free_unpacked ((ProtobufCMessage*)message, allocator);
+}
 void   mq__data_message__init
                      (Mq__DataMessage         *message)
 {
@@ -821,6 +866,57 @@ const ProtobufCMessageDescriptor mq__unsubscribe_request__descriptor =
   (ProtobufCMessageInit) mq__unsubscribe_request__init,
   NULL,NULL,NULL    /* reserved[123] */
 };
+static const ProtobufCFieldDescriptor mq__unsubscribe_response__field_descriptors[2] =
+{
+  {
+    "success",
+    1,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_BOOL,
+    0,   /* quantifier_offset */
+    offsetof(Mq__UnsubscribeResponse, success),
+    NULL,
+    NULL,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+  {
+    "error",
+    2,
+    PROTOBUF_C_LABEL_NONE,
+    PROTOBUF_C_TYPE_STRING,
+    0,   /* quantifier_offset */
+    offsetof(Mq__UnsubscribeResponse, error),
+    NULL,
+    &protobuf_c_empty_string,
+    0,             /* flags */
+    0,NULL,NULL    /* reserved1,reserved2, etc */
+  },
+};
+static const unsigned mq__unsubscribe_response__field_indices_by_name[] = {
+  1,   /* field[1] = error */
+  0,   /* field[0] = success */
+};
+static const ProtobufCIntRange mq__unsubscribe_response__number_ranges[1 + 1] =
+{
+  { 1, 0 },
+  { 0, 2 }
+};
+const ProtobufCMessageDescriptor mq__unsubscribe_response__descriptor =
+{
+  PROTOBUF_C__MESSAGE_DESCRIPTOR_MAGIC,
+  "mq.UnsubscribeResponse",
+  "UnsubscribeResponse",
+  "Mq__UnsubscribeResponse",
+  "mq",
+  sizeof(Mq__UnsubscribeResponse),
+  2,
+  mq__unsubscribe_response__field_descriptors,
+  mq__unsubscribe_response__field_indices_by_name,
+  1,  mq__unsubscribe_response__number_ranges,
+  (ProtobufCMessageInit) mq__unsubscribe_response__init,
+  NULL,NULL,NULL    /* reserved[123] */
+};
 static const ProtobufCFieldDescriptor mq__data_message__field_descriptors[4] =
 {
   {
@@ -1167,7 +1263,7 @@ const ProtobufCMessageDescriptor mq__packet__descriptor =
   (ProtobufCMessageInit) mq__packet__init,
   NULL,NULL,NULL    /* reserved[123] */
 };
-static const ProtobufCEnumValue mq__packet_type__enum_values_by_number[8] =
+static const ProtobufCEnumValue mq__packet_type__enum_values_by_number[9] =
 {
   { "AUTH_REQ", "MQ__PACKET_TYPE__AUTH_REQ", 0 },
   { "AUTH_RESP", "MQ__PACKET_TYPE__AUTH_RESP", 1 },
@@ -1177,11 +1273,12 @@ static const ProtobufCEnumValue mq__packet_type__enum_values_by_number[8] =
   { "DATA_PUSH", "MQ__PACKET_TYPE__DATA_PUSH", 5 },
   { "DATA_WRITE", "MQ__PACKET_TYPE__DATA_WRITE", 6 },
   { "HEARTBEAT", "MQ__PACKET_TYPE__HEARTBEAT", 7 },
+  { "UNSUB_RESP", "MQ__PACKET_TYPE__UNSUB_RESP", 8 },
 };
 static const ProtobufCIntRange mq__packet_type__value_ranges[] = {
-{0, 0},{0, 8}
+{0, 0},{0, 9}
 };
-static const ProtobufCEnumValueIndex mq__packet_type__enum_values_by_name[8] =
+static const ProtobufCEnumValueIndex mq__packet_type__enum_values_by_name[9] =
 {
   { "AUTH_REQ", 0 },
   { "AUTH_RESP", 1 },
@@ -1191,6 +1288,7 @@ static const ProtobufCEnumValueIndex mq__packet_type__enum_values_by_name[8] =
   { "SUB_REQ", 2 },
   { "SUB_RESP", 3 },
   { "UNSUB_REQ", 4 },
+  { "UNSUB_RESP", 8 },
 };
 const ProtobufCEnumDescriptor mq__packet_type__descriptor =
 {
@@ -1199,9 +1297,9 @@ const ProtobufCEnumDescriptor mq__packet_type__descriptor =
   "PacketType",
   "Mq__PacketType",
   "mq",
-  8,
+  9,
   mq__packet_type__enum_values_by_number,
-  8,
+  9,
   mq__packet_type__enum_values_by_name,
   1,
   mq__packet_type__value_ranges,

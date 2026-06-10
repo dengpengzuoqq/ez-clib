@@ -13,6 +13,7 @@
 #include "ez_net.h"
 #include "ez_event.h"
 #include "ez_log.h"
+#include "ez_malloc.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -87,13 +88,12 @@ static void handle_heartbeat(server_t* svr, session_t* sess);
 static void send_response(session_t* sess, int pkt_type, const uint8_t* body, size_t body_len);
 static void send_data_push(server_t* svr, session_t* sess);
 static void client_disconnect(server_t* svr, client_ctx_t* ctx);
-static session_t* find_session_by_fd(server_t* svr, int fd);
 static void remove_session(server_t* svr, session_t* sess);
 
 // ---------- create / destroy ----------
 
 server_t* server_create(server_config_t* config) {
-    server_t* svr = calloc(1, sizeof(server_t));
+    server_t* svr = ez_calloc(1, sizeof(server_t));
     if (!svr) return NULL;
 
     memcpy(&svr->config, config, sizeof(server_config_t));
@@ -151,7 +151,7 @@ int server_start(server_t* svr) {
     log_info("Server started on port %d with %d workers", svr->config.port, svr->worker_count);
 
     // Create worker threads
-    svr->workers = calloc(svr->worker_count, sizeof(worker_t));
+    svr->workers = ez_calloc(svr->worker_count, sizeof(worker_t));
     if (!svr->workers) {
         close(svr->listen_fd);
         return -1;
@@ -234,9 +234,9 @@ void server_destroy(server_t* svr) {
     if (svr->storage) storage_close(svr->storage);
     if (svr->wal) wal_close(svr->wal);
     if (svr->index) index_close(svr->index);
-    if (svr->workers) free(svr->workers);
+    if (svr->workers) ez_free(svr->workers);
 
-    free(svr);
+    ez_free(svr);
 }
 
 // ---------- worker thread ----------
@@ -275,7 +275,7 @@ static void accept_handler(ez_event_loop_t* el, int fd, void* data, int mask) {
         }
 
         // Create client context
-        client_ctx_t* ctx = calloc(1, sizeof(client_ctx_t));
+        client_ctx_t* ctx = ez_calloc(1, sizeof(client_ctx_t));
         ctx->svr = svr;
         ctx->session = sess;
         ctx->worker = NULL;
@@ -286,7 +286,7 @@ static void accept_handler(ez_event_loop_t* el, int fd, void* data, int mask) {
             if (!ctx->tls) {
                 log_error("TLS accept failed for fd=%d", cfd);
                 session_destroy(sess);
-                free(ctx);
+                ez_free(ctx);
                 close(cfd);
                 continue;
             }
@@ -301,7 +301,7 @@ static void accept_handler(ez_event_loop_t* el, int fd, void* data, int mask) {
             if (ctx->tls) tls_close(ctx->tls);
             else close(cfd);
             session_destroy(sess);
-            free(ctx);
+            ez_free(ctx);
             continue;
         }
 
@@ -557,6 +557,14 @@ static void handle_unsubscribe(server_t* svr, session_t* sess, const uint8_t* bo
     }
     mq_unsubscribe(svr->mq, sess, symbols, sym_count);
 
+    // Send UnsubscribeResponse
+    Mq__UnsubscribeResponse resp = MQ__UNSUBSCRIBE_RESPONSE__INIT;
+    resp.success = 1;
+    size_t resp_size = mq__unsubscribe_response__get_packed_size(&resp);
+    uint8_t resp_buf[256];
+    mq__unsubscribe_response__pack(&resp, resp_buf);
+    send_response(sess, PKT_UNSUB_RESP, resp_buf, resp_size);
+
     if (sess->symbol_count == 0) {
         sess->state = sm_transition(sess->state, EVT_UNSUBSCRIBE_ALL);
     }
@@ -661,6 +669,7 @@ static void send_response(session_t* sess, int pkt_type, const uint8_t* body, si
     // Find client_ctx by session fd - we need to pass ctx through session
     // For now, use direct write (TLS-aware write would need ctx)
     // The write goes through the fd directly
+    // TODO: 阻塞写限制 — 大包会阻塞 worker 线程，后续改为写事件队列异步发送
     uint8_t out[65536 + FRAME_HEADER_SIZE + 256];  // pipeline output buffer
     size_t out_len = sizeof(out);
 
@@ -670,8 +679,14 @@ static void send_response(session_t* sess, int pkt_type, const uint8_t* body, si
     }
 
     ssize_t nw;
-    if (0 != ez_net_write(sess->fd, (char*)out, out_len, &nw)) {
-        log_error("Write failed to fd=%d", sess->fd);
+    if (sess->tls) {
+        if (0 != tls_write(sess->tls, out, out_len, &nw)) {
+            log_error("TLS write failed to fd=%d", sess->fd);
+        }
+    } else {
+        if (0 != ez_net_write(sess->fd, (char*)out, out_len, &nw)) {
+            log_error("Write failed to fd=%d", sess->fd);
+        }
     }
 }
 
@@ -697,7 +712,7 @@ static void send_data_push(server_t* svr, session_t* sess) {
 static void client_disconnect(server_t* svr, client_ctx_t* ctx) {
     if (!ctx) return;
     session_t* sess = ctx->session;
-    if (!sess) { free(ctx); return; }
+    if (!sess) { ez_free(ctx); return; }
 
     log_info("Client disconnect fd=%d state=%s", sess->fd, sm_state_name(sess->state));
 
@@ -717,19 +732,10 @@ static void client_disconnect(server_t* svr, client_ctx_t* ctx) {
     // Remove from server sessions
     remove_session(svr, sess);
     session_destroy(sess);
-    free(ctx);
+    ez_free(ctx);
 }
 
 // ---------- session lookup ----------
-
-static session_t* find_session_by_fd(server_t* svr, int fd) {
-    for (int i = 0; i < svr->session_count; i++) {
-        if (svr->sessions[i] && svr->sessions[i]->fd == fd) {
-            return svr->sessions[i];
-        }
-    }
-    return NULL;
-}
 
 static void remove_session(server_t* svr, session_t* sess) {
     for (int i = 0; i < svr->session_count; i++) {

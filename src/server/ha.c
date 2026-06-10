@@ -1,4 +1,5 @@
 #include "server/ha.h"
+#include "ez_malloc.h"
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
@@ -24,13 +25,15 @@ struct ha_s {
     int ping_fd;       // UDP socket for sending pings
     int pong_fd;       // UDP socket for receiving pongs
     time_t last_pong;
-    pthread_t thread;
+    pthread_t pong_thread;
+    pthread_t ping_thread;
 };
 
 static void* ha_pong_thread(void* arg);
+static void* ha_ping_thread(void* arg);
 
 ha_t* ha_create(ha_config_t* config) {
-    ha_t* ha = calloc(1, sizeof(ha_t));
+    ha_t* ha = ez_calloc(1, sizeof(ha_t));
     if (ha && config) {
         memcpy(&ha->config, config, sizeof(ha_config_t));
         ha->is_active = 1;
@@ -61,7 +64,7 @@ int ha_start(ha_t* ha) {
     memset(&pong_addr, 0, sizeof(pong_addr));
     pong_addr.sin_family = AF_INET;
     pong_addr.sin_addr.s_addr = htonl(INADDR_ANY);
-    pong_addr.sin_port = htons(ha->config.peer_port + 1); // pong port = peer_port + 1
+    pong_addr.sin_port = htons(ha->config.peer_port); // pong port = peer_port
     if (bind(ha->pong_fd, (struct sockaddr*)&pong_addr, sizeof(pong_addr)) < 0) {
         // Try another port
         pong_addr.sin_port = 0;
@@ -71,11 +74,10 @@ int ha_start(ha_t* ha) {
     ha->running = 1;
 
     // Start pong receiver thread
-    pthread_create(&ha->thread, NULL, ha_pong_thread, ha);
+    pthread_create(&ha->pong_thread, NULL, ha_pong_thread, ha);
 
-    // Start ping timer via event loop
-    // For standalone use, we start a simple thread
-    // If integrated with event loop, ha_ping() should be called from ez_create_time_event
+    // Start ping sender thread
+    pthread_create(&ha->ping_thread, NULL, ha_ping_thread, ha);
 
     return 0;
 }
@@ -131,7 +133,21 @@ void ha_stop(ha_t* ha) {
 void ha_destroy(ha_t* ha) {
     if (!ha) return;
     ha_stop(ha);
-    free(ha);
+    pthread_join(ha->pong_thread, NULL);
+    pthread_join(ha->ping_thread, NULL);
+    ez_free(ha);
+}
+
+// Ping sender thread
+static void* ha_ping_thread(void* arg) {
+    ha_t* ha = (ha_t*)arg;
+    if (!ha) return NULL;
+
+    while (ha->running) {
+        ha_send_ping(ha);
+        usleep(ha->config.ping_interval_ms * 1000);
+    }
+    return NULL;
 }
 
 // Pong receiver thread
@@ -152,8 +168,8 @@ static void* ha_pong_thread(void* arg) {
             continue;
         }
 
-        // Verify it's a pong from our peer
-        if (n == 1 && buf[0] == HA_PONG) {
+        // Verify it's a ping from our peer
+        if (n == 1 && buf[0] == HA_PING) {
             ha->last_pong = time(NULL);
             if (ha->is_active) {
                 // Peer came back online, demote self
