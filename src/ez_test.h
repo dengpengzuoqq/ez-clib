@@ -46,8 +46,11 @@ void run_default_suite();
 //////////////////////////////////////////////////////////////////////////////////////
 // 通用测试表达示
 #define ASSERT_EQ(var1, var2) _ASSERT_PRED_(_CmpEQ, var1, var2, R_FAIL_BREAK)
-
+#define ASSERT_NE(var1, var2) _ASSERT_PRED_(_CmpNE, var1, var2, R_FAIL_BREAK)
+#define ASSERT_GT(var1, var2) _ASSERT_PRED_(_CmpGT, var1, var2, R_FAIL_BREAK)
 #define ASSERT_GE(var1, var2) _ASSERT_PRED_(_CmpGE, var1, var2, R_FAIL_BREAK)
+#define ASSERT_LE(var1, var2) _ASSERT_PRED_(_CmpLE, var1, var2, R_FAIL_BREAK)
+#define ASSERT_LT(var1, var2) _ASSERT_PRED_(_CmpLT, var1, var2, R_FAIL_BREAK)
 
 //////////////////////////////////////////////////////////////////////////////////////
 // 封装 Pred
@@ -63,9 +66,33 @@ void run_default_suite();
         __test_result->result = tr;                                          \
     }
 
+#define _CmpGT(lv, rv, tr)                                                     \
+    if (!((lv) > (rv))) {                                                      \
+        __test_result->msg = _ASSERT_FILE_LINE_3(lv, ">", rv, " failed: ");    \
+        __test_result->result = tr;                                            \
+    }
+
 #define _CmpGE(lv, rv, tr)                                                     \
     if (!((lv) >= (rv))) {                                                     \
         __test_result->msg = _ASSERT_FILE_LINE_3(lv, ">=", rv, " failed: ");   \
         __test_result->result = tr;                                             \
+    }
+
+#define _CmpLE(lv, rv, tr)                                                     \
+    if (!((lv) <= (rv))) {                                                     \
+        __test_result->msg = _ASSERT_FILE_LINE_3(lv, "<=", rv, " failed: ");   \
+        __test_result->result = tr;                                             \
+    }
+
+#define _CmpLT(lv, rv, tr)                                                     \
+    if (!((lv) < (rv))) {                                                      \
+        __test_result->msg = _ASSERT_FILE_LINE_3(lv, "<", rv, " failed: ");    \
+        __test_result->result = tr;                                            \
+    }
+
+#define _CmpNE(lv, rv, tr)                                                     \
+    if (!((lv) != (rv))) {                                                     \
+        __test_result->msg = _ASSERT_FILE_LINE_3(lv, "!=", rv, " failed: ");  \
+        __test_result->result = tr;                                            \
     }
 #endif  // EZ_CUTIL_EZ_TEST_H
