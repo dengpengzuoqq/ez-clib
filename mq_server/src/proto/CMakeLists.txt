@@ -1,3 +1,4 @@
+# proto 模块 - Protobuf 消息定义
 find_program(PROTOC protoc)
 find_program(GRPC_C_PLUGIN grpc_c_plugin)
 
