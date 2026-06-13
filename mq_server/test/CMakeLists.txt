@@ -2,7 +2,7 @@
 
 # 测试需要引用 mq_server/src 下的头文件
 include_directories(
-    ${CMAKE_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/../src
 )
 
 # echo 服务端
